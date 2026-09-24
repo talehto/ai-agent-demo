@@ -17,8 +17,9 @@ Koodimuutokset tehdään agenteilla. Pääistunto ohjaa kierrosta, koska agentit
 1. Käynnistä `coder`-agentti tehtävällä.
 2. Käynnistä `reviewer`-agentti ja anna sille coderin loppuraportti. Raportin alussa on osio "Katselmoitava laajuus", jonka mukaan reviewer katselmoi vain tämän tehtävän toiminnallisuudet. Välitä se sellaisenaan.
 3. Jos tulos on `CHANGES_REQUESTED`, anna reviewerin palaute sellaisenaan coderille korjattavaksi (mieluiten samalle coder-agentille, jotta konteksti säilyy). Palaa sitten kohtaan 2 ja anna reviewerille sekä coderin korjausraportti että edellinen palaute.
-4. Lopeta, kun tulos on `APPROVED`. Jos hyväksyntää ei tule 3 kierroksessa, tai jos coder ja reviewer ovat eri mieltä speksin tulkinnasta, pysähdy ja kysy käyttäjältä.
-5. Raportoi käyttäjälle lopputulos, avoimet kysymykset ja jäljelle jääneet MINOR-löydökset.
+4. Kun tulos on `APPROVED`, commitoi tehtävän muutokset heti yhdeksi commitiksi ennen seuraavaa tehtävää. Commitoi vain coderin raportin "Muutetut tiedostot" -listan tiedostot, ja kirjoita commit-viestiin tehtävä ja sen kattamat speksin kohdat. Älä pushaa, ellei käyttäjä pyydä. Näin seuraavan tehtävän commitoimattomat muutokset (`git diff`) sisältävät vain sen tehtävän muutokset.
+5. Lopeta kierros, kun tulos on `APPROVED` ja muutokset on commitoitu. Jos hyväksyntää ei tule 3 kierroksessa, tai jos coder ja reviewer ovat eri mieltä speksin tulkinnasta, pysähdy ja kysy käyttäjältä.
+6. Raportoi käyttäjälle lopputulos, avoimet kysymykset ja jäljelle jääneet MINOR-löydökset.
 
 ## Teknologiat
 

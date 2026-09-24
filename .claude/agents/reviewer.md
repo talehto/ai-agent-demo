@@ -30,7 +30,7 @@ Coder-agentin raportti alkaa osiolla **"Katselmoitava laajuus"**. Siinä on teht
 
 Jos laajuutta ei ole annettu, pyydä se tehtävänannossa. Jos sitä ei ole saatavilla, katselmoi koko toteutus speksiä vasten ja mainitse tämä palautteen alussa.
 
-Varmista laajuus lisäksi komennoilla `git status` ja `git diff`.
+Varmista laajuus lisäksi komennoilla `git status` ja `git diff`. Jokainen hyväksytty tehtävä commitoidaan ennen seuraavaa, joten commitoimattomat muutokset kuuluvat katselmoitavaan tehtävään.
 
 ## Tarkistuslista
 
