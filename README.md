@@ -3,6 +3,7 @@ demo for AI agent learning
 
 Asiakasrekisteri: selainsovellus henkilötietojen lisäämiseen, hakuun, muokkaukseen ja poistoon.
 Backend: FastAPI + SQLAlchemy 2.0 + PostgreSQL (psycopg 3), migraatiot Alembicilla.
+Frontend: React + Vite + TypeScript (`frontend/`).
 Vaatimukset ovat kansiossa `specs/`.
 
 ## Tietoturvariski
@@ -30,6 +31,11 @@ app/
   log_filters.py   henkilötietojen poisto pääsylokista
   routers/         API-reitit (/api/v1/persons)
 alembic/           tietokantamigraatiot
+frontend/          käyttöliittymä (React + Vite + TypeScript)
+  src/api.ts         API-kutsut ja virheilmoitukset
+  src/validation.ts  kenttävalidointi (samat säännöt ja viestit kuin backendissä)
+  src/table.ts       taulukon suodatus, lajittelu ja sivutus
+  src/components/    hakulomake, tulostaulukko, viestit ja dialogit
 specs/             vaatimukset ja rajapintakuvaus
 ```
 
@@ -95,3 +101,38 @@ fastapi dev app/main.py
 - API: http://localhost:8000/api/v1/persons
 - API-dokumentaatio: http://localhost:8000/docs
 - Terveystarkistus: http://localhost:8000/health
+
+## Frontendin asennus ja käynnistys
+
+Vaatii Node.js 22:n ja npm:n. Asenna riippuvuudet kerran:
+
+```powershell
+cd frontend
+npm install
+```
+
+Käynnistä kehityspalvelin (backendin on oltava käynnissä portissa 8000):
+
+```powershell
+cd frontend
+npm run dev
+```
+
+- Käyttöliittymä: http://localhost:5173
+- Viten dev-palvelin välittää `/api`-pyynnöt osoitteeseen `http://localhost:8000` (proxy,
+  `frontend/vite.config.ts`), joten CORS-asetuksia ei tarvita kehityksessä.
+- Tuotantoversion käännös: `npm run build` (tulos kansioon `frontend/dist/`).
+
+## UI-elementtien id:t (testaus)
+
+UI-testit (Robot Framework + Browser-kirjasto) paikantavat elementit `id`-attribuutilla.
+Kaikki id:t ja niiden nimeämiskäytäntö on määritelty tiedostossa
+[`specs/testing-standards.md`](specs/testing-standards.md):
+
+- Id:t ovat kebab-case-muotoisia ja sivulla uniikkeja, esim. `search-button`.
+- Toistuvien elementtien (taulukon rivit, solut ja rivikohtaiset painikkeet) id:hen lisätään
+  henkilön asiakasnumero, esim. `person-row-10000001` ja `edit-button-10000001`.
+- Kenttäkohtainen virhe-elementti (esim. `form-error-first-name`) on sivulla vain, kun
+  kentässä on virhe.
+- Id:t ovat pysyviä. Uuden UI-elementin id lisätään `specs/testing-standards.md`:hen samassa
+  muutoksessa.
