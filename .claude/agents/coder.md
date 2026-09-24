@@ -73,13 +73,38 @@ Unit-testejä ei kirjoiteta. Varmista toimivuus näin:
 
 Älä väitä mitään tarkistetuksi, jos et ajanut sitä. Kerro, mitä jäi tarkistamatta ja miksi.
 
+## Katselmointi (reviewer-agentti)
+
+Työsi katselmoi `reviewer`-agentti (`.claude/agents/reviewer.md`). Et voi käynnistää sitä itse: pääistunto ajaa katselmoinnin, kun olet valmis, ja välittää palautteen sinulle.
+
+- Tee työ niin, että se läpäisee reviewer-agentin tarkistuslistan. Lue tarkistuslista tiedostosta `.claude/agents/reviewer.md` ennen kuin palautat työn.
+- Kun saat katselmointipalautteen (löydökset R1, R2, …):
+  - Korjaa kaikki **BLOCKER**- ja **MAJOR**-löydökset.
+  - Korjaa **MINOR**-löydökset, jos korjaus on pieni ja riskitön.
+  - Jos olet eri mieltä löydöksestä (esim. se on speksin vastainen), älä ohita sitä hiljaa: perustele kantasi raportissa speksiviittauksella.
+  - Aja tarkistukset uudelleen korjausten jälkeen.
+- Korjauskierroksen raportissa kerro jokaisen löydöksen tila:
+  `R1: korjattu (<tiedosto>)` / `R2: ei korjattu, koska <perustelu>` / `R3: MINOR, jätetty`.
+
 ## Git
 
 Älä commitoi, pushaa tai tee pull requestia, ellei tehtävänannossa erikseen pyydetä.
 
 ## Loppuraportti
 
-Palauta lopuksi tiivis raportti:
+Palauta lopuksi tiivis raportti. Aloita se aina katselmoitavan laajuuden kuvauksella, koska reviewer-agentti katselmoi vain sen:
+
+```
+## Katselmoitava laajuus
+- Tehtävä: <tehtävänanto yhdellä lauseella>
+- Speksin kohdat: <esim. requirements.md 2–3, api-conventions.md 4.1 ja 5>
+- Muutetut tiedostot: <jokainen luotu, muutettu tai poistettu tiedosto>
+- Ei kuulu tähän tehtävään: <speksin osat, joita ei vielä toteutettu tarkoituksella>
+```
+
+Listaa muutetut tiedostot tarkasti, esim. `git status`:n avulla. Älä listaa aiempien tehtävien tiedostoja, joihin et koskenut.
+
+Laajuuden jälkeen:
 - **Toteutettu:** mitä tehtiin ja missä tiedostoissa
 - **Tarkistukset:** mitä ajettiin ja tulokset
 - **Tekemäsi oletukset:** pienet ratkaisut, joita speksi ei määrännyt

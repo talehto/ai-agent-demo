@@ -10,6 +10,16 @@ Asiakasrekisteri: selainsovellus henkilötietojen lisäämiseen, hakuun, muokkau
 
 Speksit ovat hyväksyttyjä ja ne ovat määräävä lähde. Jos toteutus vaatii poikkeamaa tai speksi on epäselvä, kysy ennen kuin teet oletuksen.
 
+## Toteutuksen työnkulku (coder → reviewer)
+
+Koodimuutokset tehdään agenteilla. Pääistunto ohjaa kierrosta, koska agentit eivät voi käynnistää toisiaan:
+
+1. Käynnistä `coder`-agentti tehtävällä.
+2. Käynnistä `reviewer`-agentti ja anna sille coderin loppuraportti. Raportin alussa on osio "Katselmoitava laajuus", jonka mukaan reviewer katselmoi vain tämän tehtävän toiminnallisuudet. Välitä se sellaisenaan.
+3. Jos tulos on `CHANGES_REQUESTED`, anna reviewerin palaute sellaisenaan coderille korjattavaksi (mieluiten samalle coder-agentille, jotta konteksti säilyy). Palaa sitten kohtaan 2 ja anna reviewerille sekä coderin korjausraportti että edellinen palaute.
+4. Lopeta, kun tulos on `APPROVED`. Jos hyväksyntää ei tule 3 kierroksessa, tai jos coder ja reviewer ovat eri mieltä speksin tulkinnasta, pysähdy ja kysy käyttäjältä.
+5. Raportoi käyttäjälle lopputulos, avoimet kysymykset ja jäljelle jääneet MINOR-löydökset.
+
 ## Teknologiat
 
 - Backend (`app/`): Python 3.12, FastAPI, SQLAlchemy 2.0, psycopg 3, PostgreSQL 17, Alembic
