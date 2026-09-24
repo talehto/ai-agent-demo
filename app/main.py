@@ -1,9 +1,14 @@
 from fastapi import FastAPI
 
-from app.routers import items
+from app.errors import register_error_handlers
+from app.log_filters import install_access_log_filter
+from app.routers import persons
 
-app = FastAPI(title="AI Agent Demo")
-app.include_router(items.router)
+install_access_log_filter()
+
+app = FastAPI(title="Asiakasrekisteri")
+register_error_handlers(app)
+app.include_router(persons.router)
 
 
 @app.get("/health")
