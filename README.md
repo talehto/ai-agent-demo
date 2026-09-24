@@ -136,3 +136,11 @@ Kaikki id:t ja niiden nimeämiskäytäntö on määritelty tiedostossa
   kentässä on virhe.
 - Id:t ovat pysyviä. Uuden UI-elementin id lisätään `specs/testing-standards.md`:hen samassa
   muutoksessa.
+
+
+Omat muistiinpanot:
+Komentoja power shelliin
+
+aja power shell ikkunoissa: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+front käyntiin: mene ./frontend/ kansioon ja aja:  npm run dev
+bäkkäri käyntiin: fastapi dev app/main.py
