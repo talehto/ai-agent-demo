@@ -49,7 +49,9 @@ async def _raw_json_body(request: Request) -> Any:
     """The parsed JSON body, or _INVALID_JSON. It is validated later by the endpoint."""
     try:
         return json.loads(await request.body(), parse_constant=_reject_constant)
-    except ValueError:  # Also covers an empty body and invalid UTF-8.
+    # ValueError also covers an empty body and invalid UTF-8. RecursionError comes
+    # from a deeply nested body.
+    except (ValueError, RecursionError):
         return _INVALID_JSON
 
 
@@ -102,8 +104,51 @@ def search_persons(
     return db.scalars(stmt).all()
 
 
-@router.post("", response_model=PersonOut, status_code=201)
-def create_person(payload: PersonIn, db: Session = Depends(get_db)):
+def _validate_person_body(body: Any) -> PersonIn:
+    """Validate a POST or PUT body parsed by _raw_json_body."""
+    if body is _INVALID_JSON or not isinstance(body, dict):
+        raise invalid_request_body()
+    try:
+        return PersonIn.model_validate(body)
+    except ValidationError as exc:
+        # Reported as a 422 by the RequestValidationError handler (app/errors.py).
+        raise RequestValidationError(
+            [{**err, "loc": ("body", *err["loc"])} for err in exc.errors()]
+        ) from None
+
+
+# The body is parsed by _raw_json_body, so its schema (PersonIn) is declared here
+# for OpenAPI. All four fields are required (api-conventions.md 4.1 and 4.3).
+_PERSON_IN_BODY = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "application/json": {
+                "schema": {
+                    "title": "PersonIn",
+                    "type": "object",
+                    "properties": {
+                        "first_name": {"title": "First Name", "type": "string"},
+                        "last_name": {"title": "Last Name", "type": "string"},
+                        "birth_year": {
+                            "title": "Birth Year",
+                            "type": "integer",
+                            "minimum": BIRTH_YEAR_MIN,
+                            "maximum": BIRTH_YEAR_MAX,
+                        },
+                        "city": {"title": "City", "type": "string"},
+                    },
+                    "required": ["first_name", "last_name", "birth_year", "city"],
+                }
+            }
+        },
+    }
+}
+
+
+@router.post("", response_model=PersonOut, status_code=201, openapi_extra=_PERSON_IN_BODY)
+def create_person(body: Any = Depends(_raw_json_body), db: Session = Depends(get_db)):
+    payload = _validate_person_body(body)
     person = Person(**payload.model_dump())
     db.add(person)
     db.commit()
@@ -111,16 +156,7 @@ def create_person(payload: PersonIn, db: Session = Depends(get_db)):
     return person
 
 
-@router.put(
-    "/{customer_number}",
-    response_model=PersonOut,
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonIn"}}},
-        }
-    },
-)
+@router.put("/{customer_number}", response_model=PersonOut, openapi_extra=_PERSON_IN_BODY)
 def replace_person(
     customer_number: str,
     body: Any = Depends(_raw_json_body),
@@ -129,15 +165,7 @@ def replace_person(
     # The person must exist before the body is validated (api-conventions.md 4.3):
     # a missing person gives 404 even if the body is invalid.
     person = _get_person(db, customer_number)
-    if body is _INVALID_JSON or not isinstance(body, dict):
-        raise invalid_request_body()
-    try:
-        payload = PersonIn.model_validate(body)
-    except ValidationError as exc:
-        # Reported as a 422 in the same way as the POST body errors.
-        raise RequestValidationError(
-            [{**err, "loc": ("body", *err["loc"])} for err in exc.errors()]
-        ) from None
+    payload = _validate_person_body(body)
     for field, value in payload.model_dump().items():
         setattr(person, field, value)
     db.commit()

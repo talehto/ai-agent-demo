@@ -198,6 +198,15 @@ Update Deleted Person With Array Body Returns 404
     ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${nro}    []
     Not Found Error Should Be    ${resp}    ${nro}
 
+Update Deleted Person With Deeply Nested Json Body Returns 404
+    [Documentation]    api-conventions.md 4.3, 5: olemassaolo tarkistetaan ennen rungon käsittelyä; olematon henkilö ->
+    ...    404 NOT_FOUND myös, kun runko on syvästi sisäkkäinen (2000 sisäkkäistä taulukkoa).
+    [Tags]    negative
+    ${nro}=    Get Deleted Customer Number
+    ${raw}=    Deeply Nested Json Body    ${2000}
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${nro}    ${raw}
+    Not Found Error Should Be    ${resp}    ${nro}
+
 Update With 7 Digit Customer Number And Invalid Json Returns 404
     [Documentation]    api-conventions.md 4.3, 5: ei-8-numeroinen asiakasnumero -> 404 NOT_FOUND, vaikka runko ei ole
     ...    kelvollista JSONia.
@@ -274,6 +283,19 @@ Update With Empty String Birth Year Returns 422
     ${body}=    Body With Field    birth_year    ${EMPTY}
     ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
     Single Field Validation Error Should Be    ${resp}    birth_year    ${EMPTY}    ${MSG_BY_REQUIRED}
+
+Update With Whitespace Only Birth Year Returns 422 And Does Not Change Person
+    [Documentation]    api-conventions.md 4.3, 5; requirements.md 3, 3.1: pelkistä välilyönneistä koostuva syntymävuosi "   "
+    ...    tulkitaan puuttuvaksi -> "Birth year is required.", value trimmattuna "". Validointivirhe ei muuta
+    ...    tallennettuja tietoja (runko sisältää myös muutetun etunimen).
+    [Tags]    negative
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}Muutettu    ${TAG}    ${SPACE * 3}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${EMPTY}    ${MSG_BY_REQUIRED}
+    ${found}=    Find Person By Number    ${nro}
+    Should Be Equal    ${found}    ${person}
 
 Update With Number As First Name Returns 422
     [Documentation]    api-conventions.md 4.3; requirements.md 3, 3.1: nimi ei ole merkkijono -> "First name may only
@@ -377,6 +399,17 @@ Update With Array Body Returns 400
     [Tags]    negative
     ${person}=    Create Person
     ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${person}[customer_number]    []
+    Bad Request Body Error Should Be    ${resp}
+    ${found}=    Find Person By Number    ${person}[customer_number]
+    Should Be Equal    ${found}    ${person}
+
+Update With Deeply Nested Json Body Returns 400
+    [Documentation]    api-conventions.md 4.3, 5: olemassa olevalle henkilölle syvästi sisäkkäinen runko (2000 sisäkkäistä
+    ...    taulukkoa) -> 400 BAD_REQUEST "Invalid request body.", fields [] (ei 500); tietoja ei muuteta.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${raw}=    Deeply Nested Json Body    ${2000}
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${person}[customer_number]    ${raw}
     Bad Request Body Error Should Be    ${resp}
     ${found}=    Find Person By Number    ${person}[customer_number]
     Should Be Equal    ${found}    ${person}

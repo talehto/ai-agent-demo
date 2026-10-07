@@ -321,3 +321,10 @@ City Of Length
     ${city}=    Evaluate    ($CITY + ' ' + 'x' * 100)[:int($length)]
     Should Be Equal As Integers    ${{len($city)}}    ${length}
     RETURN    ${city}
+
+Deeply Nested Json Body
+    [Documentation]    Palauttaa raakarungon, jossa first_name-kentän arvona on ${depth} sisäkkäistä taulukkoa,
+    ...    esim. {"first_name": [[...]]}. Syntaktisesti kelvollista JSONia, mutta syvä sisäkkäisyys (R17).
+    [Arguments]    ${depth}=${2000}
+    ${raw}=    Evaluate    '{"first_name": ' + '[' * int($depth) + ']' * int($depth) + '}'
+    RETURN    ${raw}

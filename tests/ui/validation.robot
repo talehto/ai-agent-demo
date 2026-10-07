@@ -38,13 +38,15 @@ Whitespace Only Fields Show Required Errors
 
 Single Missing Field Shows Only Its Error And Is Not Saved
     [Documentation]    requirements.md 3.1, 5.2, 9 (kohta 2), testing-standards.md 2: puuttuva kenttä estää tallennuksen,
-    ...    ja virhe-elementti renderöidään vain virheelliselle kentälle.
+    ...    ja virhe-elementti renderöidään vain virheelliselle kentälle. requirements.md 3, 3.1: pelkistä välilyönneistä
+    ...    koostuva syntymävuosi tulkitaan puuttuvaksi -> "Birth year is required.".
     [Tags]    negative
     [Template]    Invalid Value Should Show Error
-    first-name    ${EMPTY}    ${MSG_FN_REQUIRED}
-    last-name     ${EMPTY}    ${MSG_LN_REQUIRED}
-    birth-year    ${EMPTY}    ${MSG_BY_REQUIRED}
-    city          ${EMPTY}    ${MSG_CITY_REQUIRED}
+    first-name    ${EMPTY}       ${MSG_FN_REQUIRED}
+    last-name     ${EMPTY}       ${MSG_LN_REQUIRED}
+    birth-year    ${EMPTY}       ${MSG_BY_REQUIRED}
+    birth-year    ${SPACE * 3}   ${MSG_BY_REQUIRED}
+    city          ${EMPTY}       ${MSG_CITY_REQUIRED}
 
 UI Validates Before Sending
     [Documentation]    requirements.md 5.2: UI validoi kentät ennen lähetystä. Tallennuspyyntöä (POST) ei saa lähteä:

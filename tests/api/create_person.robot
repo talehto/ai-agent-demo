@@ -385,6 +385,14 @@ Birth Year Empty String Returns 422
     ${resp}=    Create Person Request    ${body}
     Single Field Validation Error Should Be    ${resp}    birth_year    ${EMPTY}    ${MSG_BY_REQUIRED}
 
+Birth Year Whitespace Only String Returns 422
+    [Documentation]    requirements.md 3, 3.1; api-conventions.md 5: pelkistä välilyönneistä koostuva merkkijono "   "
+    ...    tulkitaan puuttuvaksi -> "Birth year is required.", value trimmattuna "".
+    [Tags]    negative
+    ${body}=    Body With Field    birth_year    ${SPACE * 3}
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${EMPTY}    ${MSG_BY_REQUIRED}
+
 Birth Year Boolean Returns 422
     [Documentation]    requirements.md 3, 3.1: totuusarvo on virheellinen; value on true (ei 1).
     [Tags]    negative
@@ -495,4 +503,12 @@ Array Body Returns 400
     ...    "Invalid request body.", fields [].
     [Tags]    negative
     ${resp}=    Send Raw Json Body    POST    ${PERSONS}    []
+    Bad Request Body Error Should Be    ${resp}
+
+Deeply Nested Json Body Returns 400
+    [Documentation]    api-conventions.md 4.1, 5: runko, jossa kentän arvona on 2000 sisäkkäistä taulukkoa, on virheellinen
+    ...    runko -> 400 BAD_REQUEST "Invalid request body.", fields [] (ei 500).
+    [Tags]    negative
+    ${raw}=    Deeply Nested Json Body    ${2000}
+    ${resp}=    Send Raw Json Body    POST    ${PERSONS}    ${raw}
     Bad Request Body Error Should Be    ${resp}

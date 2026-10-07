@@ -57,7 +57,7 @@ Kaikille tekstikentille:
 | Kenttä | Säännöt |
 |---|---|
 | Etunimi, sukunimi | Annetaan aina merkkijonona. 1–30 merkkiä trimmauksen jälkeen. Sallittuja merkkejä ovat vain kirjaimet (Unicode, esim. a–z, ä, ö, å, é, ñ, ø, ü) ja väliviiva `-`. Arvossa on oltava vähintään yksi kirjain. Välilyönti, heittomerkki, numerot ja muut erikoismerkit eivät kelpaa. Muu kuin merkkijono (esim. luku `123`) on virheellinen. |
-| Syntymävuosi | Annetaan aina JSON-kokonaislukuna väliltä 1900–2100 (rajat mukaan lukien). Merkkijono (myös `"1978"`), desimaaliluku (myös `1978.0`) ja totuusarvo ovat virheellisiä. Tyhjä merkkijono `""` tulkitaan puuttuvaksi arvoksi. |
+| Syntymävuosi | Annetaan aina JSON-kokonaislukuna väliltä 1900–2100 (rajat mukaan lukien). Merkkijono (myös `"1978"`), desimaaliluku (myös `1978.0`) ja totuusarvo ovat virheellisiä. Tyhjä merkkijono `""` ja pelkistä välilyönneistä koostuva merkkijono tulkitaan puuttuvaksi arvoksi. |
 | Paikkakunta | Vapaa teksti, 1–50 merkkiä trimmauksen jälkeen. Kaikki merkit sallitaan, myös numerot ja välilyönnit. |
 
 ### 3.1 Validointivirheiden viestit (englanniksi)
@@ -66,7 +66,7 @@ Kaikille tekstikentille:
 
 | Tilanne | Viesti |
 |---|---|
-| Arvo puuttuu, on `null`, on tyhjä tai koostuu pelkistä välilyönneistä (myös syntymävuosi `""`) | `<Field> is required.` |
+| Arvo puuttuu, on `null`, on tyhjä tai koostuu pelkistä välilyönneistä (myös syntymävuosi `""` tai `"   "`) | `<Field> is required.` |
 | Nimi on yli 30 merkkiä | `<Field> must be at most 30 characters.` |
 | Nimessä on kiellettyjä merkkejä, ei yhtään kirjainta tai nimi ei ole merkkijono | `<Field> may only contain letters and hyphens.` |
 | Syntymävuosi ei ole kokonaisluku (myös `"1978"` ja `1978.0`) tai on välin ulkopuolella | `Birth year must be an integer between 1900 and 2100.` |
