@@ -1,6 +1,6 @@
 # Asiakasrekisteri – testauskäytännöt
 
-Versio: 1.3 (päivitetty 2026-10-07: kenttäotsikoiden id:t, rivien id-prefiksi, odotus- ja vertailusäännöt luvussa 5.3)
+Versio: 1.4 (päivitetty 2026-10-07: testien ajoskripti luvussa 6)
 
 ---
 
@@ -183,6 +183,8 @@ Testit ajetaan kehitystietokantaa vasten, eikä erillistä testitietokantaa ole.
 ---
 
 ## 6. Testitulokset ja yhdistetty raportti
+
+- **Vakiotapa ajaa testit** on skripti `scripts/run-tests.sh [api|ui|all]` (Git Bash, projektin juuressa). Se tekee luvuissa 4.5, 5.5 ja 6 kuvatut vaiheet: WSL:n hereillä pito, tietokannan tarkistus, palvelimet porteissa 8001 ja 5174, Robot-ajot, yhdistetty raportti, `summary.txt` (`scripts/test_summary.py`), siivous ja testidatan tarkistus. Paluukoodi on 0 = PASSED, 1 = FAILED ja 2 = ERROR. Skripti ei pysäytä prosesseja, joita se ei itse käynnistänyt. Jos portti on varattu, se päättyy tulokseen ERROR.
 
 - Tulokset tallennetaan kansioon `test-results/`, joka ei ole gitissä:
 

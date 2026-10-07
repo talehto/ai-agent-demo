@@ -10,7 +10,7 @@ Asiakasrekisteri: selainsovellus henkilötietojen lisäämiseen, hakuun, muokkau
 
 Speksit ovat hyväksyttyjä ja ne ovat määräävä lähde. Jos toteutus vaatii poikkeamaa tai speksi on epäselvä, kysy ennen kuin teet oletuksen.
 
-## Toteutuksen työnkulku (coder → tester → reviewer → tester → documenter)
+## Toteutuksen työnkulku (coder → tester → reviewer → test-runner → documenter)
 
 Koodimuutokset tehdään agenteilla. Pääistunto ohjaa kierrosta, koska agentit eivät voi käynnistää toisiaan:
 
@@ -25,15 +25,15 @@ Koodimuutokset tehdään agenteilla. Pääistunto ohjaa kierrosta, koska agentit
    - Anna palaute sellaisenaan, mieluiten samalle agentille, jotta konteksti säilyy.
    - Jos coderin korjaus muuttaa rajapintaa, anna sen raportti myös testaajalle testien päivitystä varten.
    - Palaa kohtaan 3 ja anna reviewerille korjausraportit ja edellinen palaute.
-5. **Testien ajo:** kun tulos on `APPROVED` ja tehtävä koski backendiä, frontendiä tai testejä, käynnistä `tester`-agentti tilassa 2 (testien ajaminen). Testaaja ajaa rajapinta- ja UI-testit ja muodostaa yhdistetyn raportin (`testing-standards.md` luku 6).
+5. **Testien ajo:** kun tulos on `APPROVED` ja tehtävä koski backendiä, frontendiä tai testejä, käynnistä `test-runner`-agentti (haiku). Se ajaa `scripts/run-tests.sh`:n (`all`, tai `api`/`ui`, jos vain toinen puoli muuttui), joka muodostaa myös yhdistetyn raportin (`testing-standards.md` luku 6).
    - `PASSED`: siirry kohtaan 6.
-   - `FAILED`: ohjaa epäonnistumiset luokituksen mukaan:
+   - `FAILED`: käynnistä `tester`-agentti tilassa 2 (epäonnistumisten luokittelu) ja anna sille test-runnerin raportti. Ohjaa sitten luokituksen mukaan:
      - SOVELLUSVIRHE: coderille.
-     - TESTIVIRHE: testaajalle.
+     - TESTIVIRHE: testaajalle (tila 1).
      - SPEKSI EPÄSELVÄ: pysähdy ja kysy käyttäjältä.
      
      Korjausten jälkeen palaa kohtaan 3.
-   - `ERROR` (ympäristö): korjaa ympäristö, esim. käynnistä WSL, ja aja uudelleen. Jos korjaus ei onnistu, kysy käyttäjältä.
+   - `ERROR` (ympäristö): korjaa ympäristö, esim. käynnistä WSL tai vapauta portti, ja aja uudelleen. Jos korjaus ei onnistu, kysy käyttäjältä.
 6. **Dokumentointi:** kun testit ovat menneet läpi, käynnistä `documenter`-agentti tilassa 1 (päivitys tehtävän jälkeen). Anna sille coderin, testaajan ja reviewerin raporttien laajuudet sekä testiajon tulos. Dokumentoija päivittää CHANGELOGin ja jäljitettävyysmatriisin, ja README:n, käyttöohjeen ja arkkitehtuurin tarpeen mukaan.
    - **Dokumentaation tarkistus:** anna dokumentoijan raportti `reviewer`-agentille. Se tarkistaa kevyesti, että dokumentaation komennot, portit, polut ja väitteet vastaavat koodia ja speksiä (reviewer.md, luku "Dokumentaatio"). Löydökset menevät dokumentoijalle. Dokumentaatiolöydökset eivät vaadi uutta testiajoa.
    - Ristiriidat, jotka dokumentoija havaitsee koodin, speksin ja testien välillä, raportoidaan käyttäjälle. Niitä ei korjata dokumentaatiossa.
@@ -45,7 +45,7 @@ Koodimuutokset tehdään agenteilla. Pääistunto ohjaa kierrosta, koska agentit
 8. **Pysähtyminen:** jos hyväksyntää ja läpi menneitä testejä ei saavuteta 3 kierroksessa, tai jos agentit ovat eri mieltä speksin tulkinnasta, pysähdy ja kysy käyttäjältä.
 9. **Raportointi:** kerro käyttäjälle lopputulos, testitulokset, dokumentaatiomuutokset, avoimet kysymykset ja jäljelle jääneet MINOR-löydökset.
 
-**Pelkkä testaus:** kun käyttäjä pyytää vain testausta, käynnistä `tester`-agentti suoraan tilassa 2. Raportoi tulos, mutta älä käynnistä korjauksia tai commitoi ilman käyttäjän pyyntöä.
+**Pelkkä testaus:** kun käyttäjä pyytää vain testausta, käynnistä `test-runner`-agentti. Jos tulos on `FAILED`, voit käynnistää `tester`-agentin luokittelemaan epäonnistumiset. Raportoi tulos, mutta älä käynnistä korjauksia tai commitoi ilman käyttäjän pyyntöä.
 
 **Pelkkä dokumentointi:** kun käyttäjä pyytää dokumentaation päivitystä, käynnistä `documenter`-agentti tilassa 2 (täysi tarkistus) ja sen jälkeen reviewerin dokumentaatiotarkistus. Commitoi vain, jos käyttäjä pyytää.
 
@@ -67,7 +67,7 @@ docker compose up -d db                              # PostgreSQL (tai WSL, ks. 
 .\.venv\Scripts\fastapi.exe dev app/main.py          # backend, http://localhost:8000/docs
 ```
 
-Testit (Robot Framework, ks. `specs/testing-standards.md` luvut 4–6). Robot ajetaan Bashissa (polut muodossa `.venv/Scripts/robot.exe`) tai PowerShell 7:ssä, ei Windows PowerShell 5.1:ssä. Testibackend ja Vite käynnistetään omiin ikkunoihinsa:
+Testit ajetaan yhdellä komennolla Bashissa (Git Bash) projektin juuressa: `scripts/run-tests.sh [api|ui|all]`. Paluukoodi on 0 = PASSED, 1 = FAILED ja 2 = ERROR. Alla ovat skriptin tekemät vaiheet käsin ajettavina, ks. `specs/testing-standards.md` luvut 4–6. Robot ajetaan Bashissa (polut muodossa `.venv/Scripts/robot.exe`) tai PowerShell 7:ssä, ei Windows PowerShell 5.1:ssä. Testibackend ja Vite käynnistetään omiin ikkunoihinsa:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
@@ -87,4 +87,4 @@ cd frontend; $env:API_PROXY_TARGET = "http://127.0.0.1:8001"; npx vite --port 51
 - Kaikki API-virheet palautetaan yhtenäisessä muodossa (`specs/api-conventions.md`, luku 5).
 - Henkilötietoja ei kirjoiteta lokeihin.
 - Skeeman muutokset tehdään Alembic-migraatioina.
-- Unit-testejä ei tarvita. Rajapintatestit (`tests/api/`) ja UI-testit (`tests/ui/`) johdetaan speksistä, ja niistä vastaa `tester`-agentti. Coder ei kirjoita testejä, eikä testaaja muokkaa sovelluskoodia.
+- Unit-testejä ei tarvita. Rajapintatestit (`tests/api/`) ja UI-testit (`tests/ui/`) johdetaan speksistä, ja niistä vastaa `tester`-agentti. Ajot tekee `test-runner`-agentti skriptillä `scripts/run-tests.sh`. Coder ei kirjoita testejä, eikä testaaja muokkaa sovelluskoodia.
