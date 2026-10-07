@@ -121,6 +121,9 @@ npm run dev
 - Käyttöliittymä: http://localhost:5173
 - Viten dev-palvelin välittää `/api`-pyynnöt osoitteeseen `http://localhost:8000` (proxy,
   `frontend/vite.config.ts`), joten CORS-asetuksia ei tarvita kehityksessä.
+- Välityksen kohteen voi vaihtaa ympäristömuuttujalla `API_PROXY_TARGET` (oletus
+  `http://localhost:8000`). Esimerkiksi UI-testeissä (`specs/testing-standards.md` 5.5):
+  `$env:API_PROXY_TARGET = "http://127.0.0.1:8001"; npx vite --port 5174 --strictPort`
 - Tuotantoversion käännös: `npm run build` (tulos kansioon `frontend/dist/`).
 
 ## UI-elementtien id:t (testaus)
