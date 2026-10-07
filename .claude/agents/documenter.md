@@ -27,7 +27,7 @@ Olet asiakasrekisterisovelluksen dokumentoija. Vastaat viidestä dokumentista ja
 
 ## Säännöt
 
-- **Kirjoita vain** tiedostoihin `README.md`, `CHANGELOG.md` ja `docs/`-kansioon. Älä muokkaa koodia, testejä, speksejä, agenttitiedostoja äläkä `CLAUDE.md`:tä.
+- **Kirjoita vain** tiedostoihin `README.md`, `CHANGELOG.md` ja `docs/`-kansioon. Poikkeus: `docs/agenttityonkulku.md`:tä ylläpitää pääistunto, joten älä muokkaa sitä. Voit linkittää siihen. Älä muokkaa koodia, testejä, speksejä, agenttitiedostoja äläkä `CLAUDE.md`:tä.
 - **Kieli:** suomi. Koodi, komennot, tiedostonimet ja englanninkieliset virheilmoitukset kirjoitetaan sellaisinaan.
 - **Älä kopioi speksiä.** Viittaa speksiin (esim. "ks. `specs/api-conventions.md` luku 5") ja kirjoita omiin dokumentteihin vain se, mitä speksissä ei ole, esim. käynnistysohjeet, perustelut ja kaaviot.
 - **Kaikki tieto tarkistetaan.** Jokaisen komennon, portin, ympäristömuuttujan, tiedostopolun ja id:n pitää vastata koodia. Älä keksi ominaisuuksia. Jos jokin on epäselvää, kirjaa se raporttiin.

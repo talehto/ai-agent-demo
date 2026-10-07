@@ -58,15 +58,16 @@ Agenttien yhteistyö on kuvattu kaavioina tiedostossa `docs/agenttityonkulku.md`
 
 ## Komennot
 
+Komennot ajetaan projektin juuressa. `.venv`-ohjelmat kutsutaan suoraan, koska execution policy voi estää `Activate.ps1`:n:
+
 ```powershell
-.\.venv\Scripts\Activate.ps1          # virtuaaliympäristö
-pip install -r requirements.txt
-docker compose up -d db               # PostgreSQL
-alembic upgrade head                  # migraatiot
-fastapi dev app/main.py               # backend, http://localhost:8000/docs
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+docker compose up -d db                              # PostgreSQL (tai WSL, ks. README)
+.\.venv\Scripts\alembic.exe upgrade head             # migraatiot
+.\.venv\Scripts\fastapi.exe dev app/main.py          # backend, http://localhost:8000/docs
 ```
 
-Testit (Robot Framework, ks. `specs/testing-standards.md` luvut 4–6). Robot ajetaan Bashissa tai PowerShell 7:ssä, ei Windows PowerShell 5.1:ssä:
+Testit (Robot Framework, ks. `specs/testing-standards.md` luvut 4–6). Robot ajetaan Bashissa (polut muodossa `.venv/Scripts/robot.exe`) tai PowerShell 7:ssä, ei Windows PowerShell 5.1:ssä. Testibackend ja Vite käynnistetään omiin ikkunoihinsa:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
