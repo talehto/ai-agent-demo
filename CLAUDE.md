@@ -10,7 +10,7 @@ Asiakasrekisteri: selainsovellus henkilötietojen lisäämiseen, hakuun, muokkau
 
 Speksit ovat hyväksyttyjä ja ne ovat määräävä lähde. Jos toteutus vaatii poikkeamaa tai speksi on epäselvä, kysy ennen kuin teet oletuksen.
 
-## Toteutuksen työnkulku (coder → tester → reviewer → tester)
+## Toteutuksen työnkulku (coder → tester → reviewer → tester → documenter)
 
 Koodimuutokset tehdään agenteilla. Pääistunto ohjaa kierrosta, koska agentit eivät voi käynnistää toisiaan:
 
@@ -34,15 +34,22 @@ Koodimuutokset tehdään agenteilla. Pääistunto ohjaa kierrosta, koska agentit
      
      Korjausten jälkeen palaa kohtaan 3.
    - `ERROR` (ympäristö): korjaa ympäristö, esim. käynnistä WSL, ja aja uudelleen. Jos korjaus ei onnistu, kysy käyttäjältä.
-6. **Commit:** kun reviewerin tulos on `APPROVED` ja testit ovat menneet läpi, commitoi tehtävän muutokset heti yhdeksi commitiksi ennen seuraavaa tehtävää.
-   - Commitoi coderin ja testaajan raporttien "Muutetut tiedostot" -listojen tiedostot. `test-results/` ei kuulu gitiin.
+6. **Dokumentointi:** kun testit ovat menneet läpi, käynnistä `documenter`-agentti tilassa 1 (päivitys tehtävän jälkeen). Anna sille coderin, testaajan ja reviewerin raporttien laajuudet sekä testiajon tulos. Dokumentoija päivittää CHANGELOGin ja jäljitettävyysmatriisin, ja README:n, käyttöohjeen ja arkkitehtuurin tarpeen mukaan.
+   - **Dokumentaation tarkistus:** anna dokumentoijan raportti `reviewer`-agentille. Se tarkistaa kevyesti, että dokumentaation komennot, portit, polut ja väitteet vastaavat koodia ja speksiä (reviewer.md, luku "Dokumentaatio"). Löydökset menevät dokumentoijalle. Dokumentaatiolöydökset eivät vaadi uutta testiajoa.
+   - Ristiriidat, jotka dokumentoija havaitsee koodin, speksin ja testien välillä, raportoidaan käyttäjälle. Niitä ei korjata dokumentaatiossa.
+7. **Commit:** kun reviewer on hyväksynyt koodin ja dokumentaation ja testit ovat menneet läpi, commitoi tehtävän muutokset heti yhdeksi commitiksi ennen seuraavaa tehtävää.
+   - Commitoi coderin, testaajan ja dokumentoijan raporttien "Muutetut tiedostot" -listojen tiedostot. `test-results/` ei kuulu gitiin.
    - Kirjoita commit-viestiin tehtävä, sen kattamat speksin kohdat ja testien tulos.
    - Älä pushaa, ellei käyttäjä pyydä.
    - Näin seuraavan tehtävän commitoimattomat muutokset (`git diff`) sisältävät vain sen tehtävän muutokset.
-7. **Pysähtyminen:** jos hyväksyntää ja läpi menneitä testejä ei saavuteta 3 kierroksessa, tai jos agentit ovat eri mieltä speksin tulkinnasta, pysähdy ja kysy käyttäjältä.
-8. **Raportointi:** kerro käyttäjälle lopputulos, testitulokset, avoimet kysymykset ja jäljelle jääneet MINOR-löydökset.
+8. **Pysähtyminen:** jos hyväksyntää ja läpi menneitä testejä ei saavuteta 3 kierroksessa, tai jos agentit ovat eri mieltä speksin tulkinnasta, pysähdy ja kysy käyttäjältä.
+9. **Raportointi:** kerro käyttäjälle lopputulos, testitulokset, dokumentaatiomuutokset, avoimet kysymykset ja jäljelle jääneet MINOR-löydökset.
 
 **Pelkkä testaus:** kun käyttäjä pyytää vain testausta, käynnistä `tester`-agentti suoraan tilassa 2. Raportoi tulos, mutta älä käynnistä korjauksia tai commitoi ilman käyttäjän pyyntöä.
+
+**Pelkkä dokumentointi:** kun käyttäjä pyytää dokumentaation päivitystä, käynnistä `documenter`-agentti tilassa 2 (täysi tarkistus) ja sen jälkeen reviewerin dokumentaatiotarkistus. Commitoi vain, jos käyttäjä pyytää.
+
+Agenttien yhteistyö on kuvattu kaavioina tiedostossa `docs/agenttityonkulku.md`.
 
 ## Teknologiat
 

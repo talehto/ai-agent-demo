@@ -57,7 +57,16 @@ Varmista laajuus lisäksi komennoilla `git status` ja `git diff`. Jokainen hyvä
 - Ei kuollutta koodia, `Item`-esimerkin jäänteitä tai tarpeettomia riippuvuuksia.
 - Tietokantamuutos on Alembic-migraatio, ja se vastaa malleja.
 - Frontendissä API-kutsut, validointi ja komponentit on eriytetty.
-- README:n käynnistysohjeet ovat ajan tasalla, ja tietoturvariski on kirjattu.
+- Coder ei ole muokannut dokumentaatiota (`README.md`, `CHANGELOG.md`, `docs/`), koska se kuuluu dokumentoijalle.
+
+**Dokumentaatio** (kun tehtävänannossa on dokumentoijan raportti; kevyt tarkistus, laajuutena "Katselmoitava laajuus (dokumentaatio)")
+- Komennot, portit, ympäristömuuttujat, tiedostopolut ja id:t vastaavat koodia. Tarkista otanta, ja aja komentoja, jos se on mahdollista muuttamatta mitään.
+- README:n komennot toimivat Windows PowerShell 5.1:ssä (ei `&&`-merkintää, `.venv`-ohjelmat suoraan). Vianetsintäosio ja tietoturvariski ovat mukana. Osio "Omat muistiinpanot" on säilynyt muuttumattomana.
+- CHANGELOGin merkintä vastaa tehtävän muutoksia ja testitulosta.
+- Jäljitettävyysmatriisi vastaa testien speksiviittauksia ja uusimman testiajon tiloja. Testaamatta jätetyt kohdat on merkitty.
+- Arkkitehtuurikuvaus vastaa koodin rakennetta, ja sen ei-ilmeiset ratkaisut ovat ajan tasalla.
+- Dokumentaatio ei kopioi speksiä, eikä se esitä ominaisuuksia, joita ei ole.
+- Löydösten korjaaja on dokumentoija.
 
 **Rajapintatestit** (kun testaajan raportti on mukana; säännöt `testing-standards.md` luvussa 4)
 - Testit vastaavat speksiä, eivät sovelluskoodia. Odotetut statuskoodit, `code`, `message` ja `fields` ovat speksin mukaisia sanatarkasti.

@@ -117,4 +117,4 @@ Laajuuden jälkeen:
 - **Tarkistukset:** mitä ajettiin ja tulokset
 - **Tekemäsi oletukset:** pienet ratkaisut, joita speksi ei määrännyt
 - **Avoimet kysymykset:** speksin epäselvyydet, jotka jäivät toteuttamatta
-- **Käynnistysohjeet:** jos ne muuttuivat (päivitä myös README)
+- **Käynnistysohjeet:** jos ne muuttuivat (esim. uusi ympäristömuuttuja, portti tai komento). Kuvaa muutos raportissa tarkasti. README:tä ja muuta dokumentaatiota (`README.md`, `CHANGELOG.md`, `docs/`) päivittää `documenter`-agentti, joten älä muokkaa niitä itse.
