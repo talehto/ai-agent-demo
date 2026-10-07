@@ -1,0 +1,275 @@
+*** Settings ***
+Documentation       PUT /api/v1/persons/{customer_number}: koko tietueen korvaus, validointi ja 404.
+...                 Speksit: api-conventions.md 1, 3, 4.3, 5; requirements.md 2.2, 3, 3.1.
+
+Resource            resources/api.resource
+
+Suite Setup         Initialize Api Suite
+Suite Teardown      Cleanup Api Suite
+
+Test Tags           update
+
+
+*** Test Cases ***
+# ---------------------------------------------------------------------------
+# Onnistuneet päivitykset
+# ---------------------------------------------------------------------------
+Update Replaces All Fields And Returns 200
+    [Documentation]    api-conventions.md 4.3: vastaus 200 sisältää päivitetyn henkilön; asiakasnumero ei muutu.
+    [Tags]    positive
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}Uusi    ${TAG}-Uusinen    ${1990}    ${CITY} Uusi
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Response Should Be Json    ${resp}
+    Person Should Be    ${resp.json()}    ${TAG}Uusi    ${TAG}-Uusinen    ${1990}    ${CITY} Uusi    ${nro}
+
+Update Is Persisted
+    [Documentation]    api-conventions.md 4.3: päivitetyt tiedot löytyvät haulla samalla asiakasnumerolla.
+    [Tags]    positive
+    ${person}=    Create Person
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}Pysyva    ${TAG}Pysyvainen    ${2001}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    ${found}=    Find Person By Number    ${nro}
+    Person Should Be    ${found}    ${TAG}Pysyva    ${TAG}Pysyvainen    ${2001}    ${CITY}    ${nro}
+
+Text Values Are Trimmed On Update
+    [Documentation]    api-conventions.md 1, 4.3; requirements.md 3: arvot trimmataan ennen tallennusta.
+    [Tags]    positive
+    ${person}=    Create Person
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${SPACE * 2}${TAG}Trim${SPACE}    ${SPACE}${TAG}${SPACE * 2}    ${1980}    ${SPACE}${CITY}${SPACE}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Person Should Be    ${resp.json()}    ${TAG}Trim    ${TAG}    ${1980}    ${CITY}    ${nro}
+
+Customer Number In Body Is Ignored On Update
+    [Documentation]    api-conventions.md 1, 4.3; requirements.md 2.2: asiakasnumeroa ei voi muuttaa, rungon customer_number ohitetaan.
+    [Tags]    positive
+    ${person}=    Create Person
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}    ${TAG}    ${1979}    ${CITY}
+    Set To Dictionary    ${body}    customer_number=99999999
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Person Should Be    ${resp.json()}    ${TAG}    ${TAG}    ${1979}    ${CITY}    ${nro}
+    ${found}=    Find Person By Number    ${nro}
+    Person Should Be    ${found}    ${TAG}    ${TAG}    ${1979}    ${CITY}    ${nro}
+
+Unknown Fields Are Ignored On Update
+    [Documentation]    api-conventions.md 1: tuntemattomat kentät jätetään huomiotta.
+    [Tags]    positive
+    ${person}=    Create Person
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}    ${TAG}    ${1981}    ${CITY}
+    Set To Dictionary    ${body}    nickname=Masa
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Person Should Be    ${resp.json()}    ${TAG}    ${TAG}    ${1981}    ${CITY}    ${nro}
+
+Update With Unchanged Values Returns 200
+    [Documentation]    api-conventions.md 4.3: koko tietueen korvaus samoilla arvoilla onnistuu.
+    [Tags]    positive
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Should Be Equal    ${resp.json()}    ${person}
+
+Last Update Wins
+    [Documentation]    api-conventions.md 3, 4.3: ristiriitoja ei tunnisteta (ei 409); viimeisin tallennus voittaa.
+    [Tags]    positive
+    ${person}=    Create Person
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${first}=    Person Body    ${TAG}Eka    ${TAG}    ${1978}    ${CITY}
+    ${second}=    Person Body    ${TAG}Toka    ${TAG}    ${1979}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${first}
+    Status Should Be    200    ${resp}
+    ${resp}=    Update Person Request    ${nro}    ${second}
+    Status Should Be    200    ${resp}
+    ${found}=    Find Person By Number    ${nro}
+    Person Should Be    ${found}    ${TAG}Toka    ${TAG}    ${1979}    ${CITY}    ${nro}
+
+Update Accepts Boundary Values
+    [Documentation]    api-conventions.md 4.3 (validointi sama kuin lisäyksessä); requirements.md 3:
+    ...    nimet 30 merkkiä, vuosi 2100, paikkakunta 50 merkkiä hyväksytään.
+    [Tags]    positive
+    ${person}=    Create Person
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${name}=    Name Of Length    30
+    ${city}=    City Of Length    50
+    ${body}=    Person Body    ${name}    ${name}    ${2100}    ${city}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Person Should Be    ${resp.json()}    ${name}    ${name}    ${2100}    ${city}    ${nro}
+
+Update Accepts Lower Bound Birth Year
+    [Documentation]    requirements.md 3: syntymävuosi 1900 hyväksytään myös päivityksessä.
+    [Tags]    positive
+    ${person}=    Create Person
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}    ${TAG}    ${1900}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Person Should Be    ${resp.json()}    ${TAG}    ${TAG}    ${1900}    ${CITY}    ${nro}
+
+# ---------------------------------------------------------------------------
+# 404
+# ---------------------------------------------------------------------------
+Update Deleted Person Returns 404
+    [Documentation]    api-conventions.md 3, 4.3, 5: henkilöä ei löydy -> 404 NOT_FOUND
+    ...    "Customer <numero> was not found. It may have been deleted by another user.", fields [].
+    [Tags]    negative
+    ${nro}=    Get Deleted Customer Number
+    ${body}=    Person Body
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Not Found Error Should Be    ${resp}    ${nro}
+    Person Should Not Exist    ${nro}
+
+Update With 7 Digit Customer Number Returns 404
+    [Documentation]    api-conventions.md 3, 5: asiakasnumero ei ole 8-numeroinen -> 404 NOT_FOUND.
+    [Tags]    negative
+    ${body}=    Person Body
+    ${resp}=    Update Person Request    1234567    ${body}
+    Not Found Error Should Be    ${resp}    1234567
+
+Update With 9 Digit Customer Number Returns 404
+    [Documentation]    api-conventions.md 3, 5: asiakasnumero ei ole 8-numeroinen -> 404 NOT_FOUND.
+    [Tags]    negative
+    ${body}=    Person Body
+    ${resp}=    Update Person Request    123456789    ${body}
+    Not Found Error Should Be    ${resp}    123456789
+
+Update With Non Numeric Customer Number Returns 404
+    [Documentation]    api-conventions.md 3, 5: asiakasnumero ei ole 8-numeroinen (kirjaimia) -> 404 NOT_FOUND.
+    [Tags]    negative
+    ${body}=    Person Body
+    ${resp}=    Update Person Request    abcdefgh    ${body}
+    Not Found Error Should Be    ${resp}    abcdefgh
+
+# ---------------------------------------------------------------------------
+# Validointi (422) ja rungon virheet (400)
+# ---------------------------------------------------------------------------
+Update With Missing Field Returns 422
+    [Documentation]    api-conventions.md 4.3, 5; requirements.md 3.1: kaikki neljä kenttää pakollisia (ei osittaista päivitystä);
+    ...    puuttuva city -> "City is required.", value null.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body Without Field    city
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    city    ${None}    ${MSG_CITY_REQUIRED}
+
+Update With Missing Birth Year Returns 422
+    [Documentation]    api-conventions.md 4.3, 5; requirements.md 3.1: puuttuva birth_year -> "Birth year is required.", value null.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body Without Field    birth_year
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${None}    ${MSG_BY_REQUIRED}
+
+Update With Empty First Name Returns 422
+    [Documentation]    api-conventions.md 4.3: yksikään kenttä ei saa jäädä tyhjäksi -> "First name is required.", value "".
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    first_name    ${EMPTY}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    first_name    ${EMPTY}    ${MSG_FN_REQUIRED}
+
+Update With Whitespace Last Name Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3, 3.1: pelkät välilyönnit -> "Last name is required." (value "  " tai "").
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    last_name    ${SPACE * 2}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    ${fields}=    Validation Error Should Have Fields    ${resp}    1
+    Error Field Should Have Message    ${fields}    last_name    ${MSG_LN_REQUIRED}    ${SPACE * 2}    ${EMPTY}
+
+Update With 31 Character First Name Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3.1: "First name must be at most 30 characters.".
+    [Tags]    negative
+    ${person}=    Create Person
+    ${name}=    Name Of Length    31
+    ${body}=    Body With Field    first_name    ${name}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    first_name    ${name}    ${MSG_FN_LENGTH}
+
+Update With Invalid Last Name Characters Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3.1: "Last name may only contain letters and hyphens.".
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    last_name    Virtanen 2
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    last_name    Virtanen 2    ${MSG_LN_CHARS}
+
+Update With Birth Year 2101 Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3.1: "Birth year must be an integer between 1900 and 2100.".
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    birth_year    ${2101}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${2101}    ${MSG_BY_RANGE}
+
+Update With Birth Year 1899 Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3.1: "Birth year must be an integer between 1900 and 2100.".
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    birth_year    ${1899}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${1899}    ${MSG_BY_RANGE}
+
+Update With 51 Character City Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3.1: "City must be at most 50 characters.".
+    [Tags]    negative
+    ${person}=    Create Person
+    ${city}=    City Of Length    51
+    ${body}=    Body With Field    city    ${city}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    city    ${city}    ${MSG_CITY_LENGTH}
+
+Update With Empty Object Returns All Required Errors
+    [Documentation]    api-conventions.md 4.3, 5: kaikki neljä kenttää pakollisia; jokainen puuttuva kenttä listataan, value null.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Create Dictionary
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    ${fields}=    Validation Error Should Have Fields    ${resp}    4
+    Error Field Should Be    ${fields}    first_name    ${None}    ${MSG_FN_REQUIRED}
+    Error Field Should Be    ${fields}    last_name    ${None}    ${MSG_LN_REQUIRED}
+    Error Field Should Be    ${fields}    birth_year    ${None}    ${MSG_BY_REQUIRED}
+    Error Field Should Be    ${fields}    city    ${None}    ${MSG_CITY_REQUIRED}
+
+Update With All Fields Invalid Returns Every Field Error
+    [Documentation]    api-conventions.md 5: fields sisältää jokaisen virheellisen kentän arvoineen.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Person Body    ${SPACE}    O'Brien    abc    ${EMPTY}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    ${fields}=    Validation Error Should Have Fields    ${resp}    4
+    Error Field Should Have Message    ${fields}    first_name    ${MSG_FN_REQUIRED}    ${SPACE}    ${EMPTY}
+    Error Field Should Be    ${fields}    last_name    O'Brien    ${MSG_LN_CHARS}
+    Error Field Should Be    ${fields}    birth_year    abc    ${MSG_BY_RANGE}
+    Error Field Should Be    ${fields}    city    ${EMPTY}    ${MSG_CITY_REQUIRED}
+
+Failed Update Does Not Change Person
+    [Documentation]    api-conventions.md 4.3: validointivirhe (422) ei muuta tallennettuja tietoja.
+    [Tags]    negative
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}Muutettu    ${TAG}    ${1850}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    422    ${resp}
+    ${found}=    Find Person By Number    ${nro}
+    Should Be Equal    ${found}    ${person}
+
+Update With Invalid Json Body Returns 400
+    [Documentation]    api-conventions.md 3, 5: runko ei ole kelvollista JSONia -> 400 BAD_REQUEST "Invalid request body.", fields [].
+    [Tags]    negative
+    ${person}=    Create Person
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${person}[customer_number]    {"first_name": "${TAG}",,}
+    Bad Request Body Error Should Be    ${resp}
+    ${found}=    Find Person By Number    ${person}[customer_number]
+    Should Be Equal    ${found}    ${person}
