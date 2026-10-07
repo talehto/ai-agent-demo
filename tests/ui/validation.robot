@@ -47,14 +47,15 @@ Single Missing Field Shows Only Its Error And Is Not Saved
     city          ${EMPTY}    ${MSG_CITY_REQUIRED}
 
 UI Validates Before Sending
-    [Documentation]    requirements.md 5.2: UI validoi kentät ennen lähetystä. Lisäyspyyntöön vastattaisiin 503:lla,
-    ...    joten jos virheellinen lomake lähetettäisiin, näkyisi globaali virhe. Odotetaan vain kenttävirhettä.
+    [Documentation]    requirements.md 5.2: UI validoi kentät ennen lähetystä. Tallennuspyyntöä (POST) ei saa lähteä:
+    ...    se todennetaan odottamalla pyynnön vastausta aikarajalla (ei kiinteää viivettä). Varmuuden vuoksi
+    ...    lisäyspyyntöön vastattaisiin 503:lla, jolloin lähetetty pyyntö näkyisi myös globaalina virheenä.
     [Tags]    negative
     ${body}=    Error Body    SERVICE_UNAVAILABLE    Unavailable.
     Mock Api Response    POST    503    ${body}
     Open Add Dialog
     Fill Person Form    ${TAG}3    ${TAG}    1978    ${CITY}
-    Click    id=form-save-button
+    No Save Request Should Be Sent    id=form-save-button
     Only Field Error Should Be    first-name    ${MSG_FN_CHARS}
     Get Element Count    id=error-message    ==    0
     Person Form Should Stay Open
@@ -133,10 +134,11 @@ Birth Year Out Of Range Is Rejected
     birth-year    -1978    ${MSG_BY_RANGE}
 
 Birth Year That Is Not An Integer Is Rejected
-    [Documentation]    requirements.md 3, 3.1: desimaaliluku, teksti tai totuusarvo on virheellinen.
+    [Documentation]    requirements.md 3, 3.1: desimaaliluku (myös 1978.0), teksti tai totuusarvo on virheellinen.
     [Tags]    negative
     [Template]    Invalid Value Should Show Error
     birth-year    1978.5    ${MSG_BY_RANGE}
+    birth-year    1978.0    ${MSG_BY_RANGE}
     birth-year    1978,5    ${MSG_BY_RANGE}
     birth-year    abc       ${MSG_BY_RANGE}
     birth-year    19x8      ${MSG_BY_RANGE}

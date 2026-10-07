@@ -160,13 +160,20 @@ First Name Empty Returns 422
     Single Field Validation Error Should Be    ${resp}    first_name    ${EMPTY}    ${MSG_FN_REQUIRED}
 
 First Name Whitespace Only Returns 422
-    [Documentation]    requirements.md 3, 3.1: pelkät välilyönnit -> "First name is required.". Speksi ei kerro,
-    ...    palautetaanko value trimmattuna, joten hyväksytään "   " tai "".
+    [Documentation]    requirements.md 3, 3.1; api-conventions.md 5: pelkät välilyönnit -> "First name is required.",
+    ...    value palautetaan trimmattuna eli "".
     [Tags]    negative
     ${body}=    Body With Field    first_name    ${SPACE * 3}
     ${resp}=    Create Person Request    ${body}
-    ${fields}=    Validation Error Should Have Fields    ${resp}    1
-    Error Field Should Have Message    ${fields}    first_name    ${MSG_FN_REQUIRED}    ${SPACE * 3}    ${EMPTY}
+    Single Field Validation Error Should Be    ${resp}    first_name    ${EMPTY}    ${MSG_FN_REQUIRED}
+
+First Name Error Value Is Trimmed
+    [Documentation]    api-conventions.md 5: merkkijonoarvot palautetaan value-kentässä trimmattuina;
+    ...    " Matti3 " -> value "Matti3", viesti "First name may only contain letters and hyphens.".
+    [Tags]    negative
+    ${body}=    Body With Field    first_name    ${SPACE}Matti3${SPACE}
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    first_name    Matti3    ${MSG_FN_CHARS}
 
 First Name With 31 Characters Returns 422
     [Documentation]    requirements.md 3, 3.1: yli 30 merkkiä -> "First name must be at most 30 characters.", value = annettu arvo.
@@ -211,6 +218,14 @@ First Name With Only Hyphens Returns 422
     ${resp}=    Create Person Request    ${body}
     Single Field Validation Error Should Be    ${resp}    first_name    ---    ${MSG_FN_CHARS}
 
+First Name As Number Returns 422
+    [Documentation]    requirements.md 3, 3.1: nimi annetaan aina merkkijonona; luku 123 -> "First name may only contain
+    ...    letters and hyphens.", value on luku 123 sellaisenaan (api-conventions.md 5).
+    [Tags]    negative
+    ${body}=    Body With Field    first_name    ${123}
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    first_name    ${123}    ${MSG_FN_CHARS}
+
 # ---------------------------------------------------------------------------
 # Sukunimen validointi
 # ---------------------------------------------------------------------------
@@ -218,6 +233,13 @@ Last Name Missing Returns 422
     [Documentation]    api-conventions.md 4.1, 5; requirements.md 3.1: puuttuva kenttä -> "Last name is required.", value null.
     [Tags]    negative
     ${body}=    Body Without Field    last_name
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    last_name    ${None}    ${MSG_LN_REQUIRED}
+
+Last Name Null Returns 422
+    [Documentation]    requirements.md 3.1, api-conventions.md 5: null -> "Last name is required.", value null.
+    [Tags]    negative
+    ${body}=    Body With Field    last_name    ${None}
     ${resp}=    Create Person Request    ${body}
     Single Field Validation Error Should Be    ${resp}    last_name    ${None}    ${MSG_LN_REQUIRED}
 
@@ -229,12 +251,12 @@ Last Name Empty Returns 422
     Single Field Validation Error Should Be    ${resp}    last_name    ${EMPTY}    ${MSG_LN_REQUIRED}
 
 Last Name Whitespace Only Returns 422
-    [Documentation]    requirements.md 3, 3.1: pelkät välilyönnit -> "Last name is required." (value "   " tai "").
+    [Documentation]    requirements.md 3, 3.1; api-conventions.md 5: pelkät välilyönnit -> "Last name is required.",
+    ...    value trimmattuna "".
     [Tags]    negative
     ${body}=    Body With Field    last_name    ${SPACE * 2}
     ${resp}=    Create Person Request    ${body}
-    ${fields}=    Validation Error Should Have Fields    ${resp}    1
-    Error Field Should Have Message    ${fields}    last_name    ${MSG_LN_REQUIRED}    ${SPACE * 2}    ${EMPTY}
+    Single Field Validation Error Should Be    ${resp}    last_name    ${EMPTY}    ${MSG_LN_REQUIRED}
 
 Last Name With 31 Characters Returns 422
     [Documentation]    requirements.md 3, 3.1: yli 30 merkkiä -> "Last name must be at most 30 characters.".
@@ -250,6 +272,28 @@ Last Name With Digit Returns 422
     ${body}=    Body With Field    last_name    Virtanen2
     ${resp}=    Create Person Request    ${body}
     Single Field Validation Error Should Be    ${resp}    last_name    Virtanen2    ${MSG_LN_CHARS}
+
+Last Name With Inner Space Returns 422
+    [Documentation]    requirements.md 3, 3.1: välilyönti sukunimen sisällä ei kelpaa.
+    [Tags]    negative
+    ${body}=    Body With Field    last_name    Af Forselles
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    last_name    Af Forselles    ${MSG_LN_CHARS}
+
+Last Name With Special Character Returns 422
+    [Documentation]    requirements.md 3, 3.1: muut erikoismerkit eivät kelpaa sukunimeen.
+    [Tags]    negative
+    ${body}=    Body With Field    last_name    Virtanen&Co
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    last_name    Virtanen&Co    ${MSG_LN_CHARS}
+
+Last Name As Number Returns 422
+    [Documentation]    requirements.md 3, 3.1: nimi annetaan aina merkkijonona; luku -> "Last name may only contain
+    ...    letters and hyphens.", value on luku sellaisenaan (api-conventions.md 5).
+    [Tags]    negative
+    ${body}=    Body With Field    last_name    ${123}
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    last_name    ${123}    ${MSG_LN_CHARS}
 
 Last Name With Apostrophe Returns 422
     [Documentation]    requirements.md 3, 3.1: heittomerkki ei kelpaa.
@@ -317,6 +361,30 @@ Birth Year Text Returns 422
     ${resp}=    Create Person Request    ${body}
     Single Field Validation Error Should Be    ${resp}    birth_year    abc    ${MSG_BY_RANGE}
 
+Birth Year Numeric String Returns 422
+    [Documentation]    requirements.md 3, 3.1: syntymävuosi annetaan aina JSON-kokonaislukuna; merkkijono "1978" on
+    ...    virheellinen. value on alkuperäisenä tyyppinä merkkijono "1978" (api-conventions.md 5).
+    [Tags]    negative
+    ${body}=    Body With Field    birth_year    1978
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    1978    ${MSG_BY_RANGE}
+
+Birth Year Integral Float Returns 422
+    [Documentation]    requirements.md 3, 3.1: desimaaliluku 1978.0 on virheellinen. value on alkuperäisenä tyyppinä
+    ...    desimaaliluku 1978.0 (api-conventions.md 5).
+    [Tags]    negative
+    ${body}=    Body With Field    birth_year    ${1978.0}
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${1978.0}    ${MSG_BY_RANGE}
+
+Birth Year Empty String Returns 422
+    [Documentation]    requirements.md 3, 3.1: tyhjä merkkijono "" tulkitaan puuttuvaksi -> "Birth year is required.",
+    ...    value "".
+    [Tags]    negative
+    ${body}=    Body With Field    birth_year    ${EMPTY}
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${EMPTY}    ${MSG_BY_REQUIRED}
+
 Birth Year Boolean Returns 422
     [Documentation]    requirements.md 3, 3.1: totuusarvo on virheellinen; value on true (ei 1).
     [Tags]    negative
@@ -334,6 +402,13 @@ City Missing Returns 422
     ${resp}=    Create Person Request    ${body}
     Single Field Validation Error Should Be    ${resp}    city    ${None}    ${MSG_CITY_REQUIRED}
 
+City Null Returns 422
+    [Documentation]    requirements.md 3.1, api-conventions.md 5: null -> "City is required.", value null.
+    [Tags]    negative
+    ${body}=    Body With Field    city    ${None}
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    city    ${None}    ${MSG_CITY_REQUIRED}
+
 City Empty Returns 422
     [Documentation]    requirements.md 3, 3.1: tyhjä -> "City is required.", value "".
     [Tags]    negative
@@ -342,12 +417,21 @@ City Empty Returns 422
     Single Field Validation Error Should Be    ${resp}    city    ${EMPTY}    ${MSG_CITY_REQUIRED}
 
 City Whitespace Only Returns 422
-    [Documentation]    requirements.md 3, 3.1: pelkät välilyönnit -> "City is required." (value "    " tai "").
+    [Documentation]    requirements.md 3, 3.1; api-conventions.md 5: pelkät välilyönnit -> "City is required.",
+    ...    value trimmattuna "".
     [Tags]    negative
     ${body}=    Body With Field    city    ${SPACE * 4}
     ${resp}=    Create Person Request    ${body}
-    ${fields}=    Validation Error Should Have Fields    ${resp}    1
-    Error Field Should Have Message    ${fields}    city    ${MSG_CITY_REQUIRED}    ${SPACE * 4}    ${EMPTY}
+    Single Field Validation Error Should Be    ${resp}    city    ${EMPTY}    ${MSG_CITY_REQUIRED}
+
+City Error Value Is Trimmed
+    [Documentation]    api-conventions.md 5; requirements.md 3: liian pitkän paikkakunnan value palautetaan
+    ...    trimmattuna (pituus lasketaan trimmauksen jälkeen).
+    [Tags]    negative
+    ${city}=    City Of Length    51
+    ${body}=    Body With Field    city    ${SPACE * 2}${city}${SPACE * 2}
+    ${resp}=    Create Person Request    ${body}
+    Single Field Validation Error Should Be    ${resp}    city    ${city}    ${MSG_CITY_LENGTH}
 
 City With 51 Characters Returns 422
     [Documentation]    requirements.md 3, 3.1: yli 50 merkkiä -> "City must be at most 50 characters.".
@@ -404,4 +488,11 @@ Empty Body Returns 400
     [Documentation]    api-conventions.md 3, 5: tyhjä runko ei ole kelvollista JSONia -> 400 "Invalid request body.".
     [Tags]    negative
     ${resp}=    Send Raw Json Body    POST    ${PERSONS}    ${EMPTY}
+    Bad Request Body Error Should Be    ${resp}
+
+Array Body Returns 400
+    [Documentation]    api-conventions.md 5: runko on aina JSON-objekti; taulukko [] -> 400 BAD_REQUEST
+    ...    "Invalid request body.", fields [].
+    [Tags]    negative
+    ${resp}=    Send Raw Json Body    POST    ${PERSONS}    []
     Bad Request Body Error Should Be    ${resp}

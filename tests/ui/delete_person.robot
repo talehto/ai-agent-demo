@@ -19,8 +19,7 @@ Delete Button Opens Confirmation Dialog
     ${p}=    Api Create Person    ${TAG}Poistettava    ${TAG}Henkilo    1978    ${CITY}
     ${nro}=    Set Variable    ${p}[customer_number]
     Search In Ui    customer_number=${nro}
-    Click    id=delete-button-${nro}
-    Wait For Elements State    id=delete-confirm-dialog    visible
+    Open Delete Dialog    ${nro}
     Get Text    id=delete-confirm-text    *=    ${TXT_DELETE_QUESTION}
     Get Text    id=delete-confirm-text    *=    ${TAG}Poistettava
     Get Text    id=delete-confirm-text    *=    ${TAG}Henkilo
@@ -34,8 +33,7 @@ Cancel Keeps Person
     ${p}=    Api Create Person    ${TAG}Sailyva    ${TAG}Sailyva    1978    ${CITY}
     ${nro}=    Set Variable    ${p}[customer_number]
     Search In Ui    customer_number=${nro}
-    Click    id=delete-button-${nro}
-    Wait For Elements State    id=delete-confirm-dialog    visible
+    Open Delete Dialog    ${nro}
     Click    id=delete-cancel-button
     Wait For Elements State    id=delete-confirm-dialog    hidden
     Displayed Rows Should Be    ${nro}
@@ -50,8 +48,7 @@ Confirm Deletes Person Permanently And Refreshes List
     Search In Ui    city=${TAG} Poisto
     ${both}=    Numbers Of    ${keep}    ${remove}
     Displayed Rows Should Be    @{both}
-    Click    id=delete-button-${remove}[customer_number]
-    Wait For Elements State    id=delete-confirm-dialog    visible
+    Open Delete Dialog    ${remove}[customer_number]
     Click And Wait For Search Response    id=delete-confirm-button
     Wait For Elements State    id=delete-confirm-dialog    hidden
     Displayed Rows Should Be    ${keep}[customer_number]
@@ -65,8 +62,10 @@ Deleting Last Search Result Shows No Results
     ${p}=    Api Create Person    ${TAG}Ainoa    ${TAG}Ainoa    1978    ${CITY}
     ${nro}=    Set Variable    ${p}[customer_number]
     Search In Ui    customer_number=${nro}
-    Click    id=delete-button-${nro}
+    Displayed Rows Should Be    ${nro}
+    Open Delete Dialog    ${nro}
     Click And Wait For Search Response    id=delete-confirm-button
+    Wait For Elements State    id=delete-confirm-dialog    hidden
     Get Text    id=no-results-message    ==    ${TXT_NO_RESULTS}
     No Rows Should Be Displayed
     Api Person Should Not Exist    ${nro}
@@ -85,8 +84,9 @@ Deleting Only Row Of Last Page Moves To Last Existing Page
     Click    id=page-next-button
     Displayed Rows Should Be    ${numbers}[20]
     Page Info Should Be    2    2
-    Click    id=delete-button-${numbers}[20]
+    Open Delete Dialog    ${numbers}[20]
     Click And Wait For Search Response    id=delete-confirm-button
+    Wait For Elements State    id=delete-confirm-dialog    hidden
     ${first_page}=    Get Slice From List    ${numbers}    0    20
     Displayed Rows Should Be    @{first_page}
     Page Info Should Be    1    1
@@ -101,11 +101,13 @@ Filters And Sort Are Kept After Delete
     ${x}=    Api Create Person    ${TAG}Xxx    ${TAG}Muu    1960    ${TAG} Sailyy
     Search In Ui    city=${TAG} Sailyy
     Set Filter    last-name    kept
+    Displayed Rows Should Be    ${a}[customer_number]    ${b}[customer_number]    ${c}[customer_number]
     Click Sort    first-name
     Click Sort    first-name
     Displayed Rows Should Be    ${c}[customer_number]    ${b}[customer_number]    ${a}[customer_number]
-    Click    id=delete-button-${b}[customer_number]
+    Open Delete Dialog    ${b}[customer_number]
     Click And Wait For Search Response    id=delete-confirm-button
+    Wait For Elements State    id=delete-confirm-dialog    hidden
     Get Text    id=filter-last-name    ==    kept
     Displayed Rows Should Be    ${c}[customer_number]    ${a}[customer_number]
     Get Element Count    id=person-row-${x}[customer_number]    ==    0

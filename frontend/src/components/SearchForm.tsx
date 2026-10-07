@@ -29,7 +29,9 @@ export function SearchForm({ values, busy, onChange, onSearch, onClear }: Search
       <div className="search-fields">
         {SEARCH_FIELDS.map((field) => (
           <div className="field" key={field.key}>
-            <label htmlFor={field.id}>{field.label}</label>
+            <label id={`${field.id}-label`} htmlFor={field.id}>
+              {field.label}
+            </label>
             <input
               id={field.id}
               type="text"

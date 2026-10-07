@@ -14,10 +14,12 @@ Test Tags           create
 *** Test Cases ***
 Add Dialog Opens With Empty Fields
     [Documentation]    requirements.md 5.2: "Lisää henkilö" avaa lomakedialogin, jossa ovat tyhjät kentät Etunimi,
-    ...    Sukunimi, Syntymävuosi ja Paikkakunta. Asiakasnumero näytetään vain muokkauksessa (testing-standards.md 3.4).
+    ...    Sukunimi, Syntymävuosi ja Paikkakunta (otsikot sanatarkasti, testing-standards.md 3.4). Asiakasnumero
+    ...    ja sen otsikko (form-customer-number-label) näytetään vain muokkauksessa.
     [Tags]    positive
     Open Add Dialog
     Get Element States    id=person-form-title    contains    visible
+    Form Labels Should Be Shown    ${False}
     Form Should Contain    ${EMPTY}    ${EMPTY}    ${EMPTY}    ${EMPTY}
     FOR    ${field}    IN    first-name    last-name    birth-year    city
         Get Element States    id=form-${field}    contains    visible    editable
@@ -65,7 +67,8 @@ Cancel Closes Add Dialog Without Saving
     Api Should Find No Persons    first_name=${TAG}Peruttu
 
 Add Dialog Is Empty After Previous Add
-    [Documentation]    requirements.md 5.2: uusi lisäys alkaa tyhjällä lomakkeella.
+    [Documentation]    requirements.md 5.2: uusi lisäys alkaa tyhjällä lomakkeella. Create Person In Ui odottaa
+    ...    edellisen dialogin sulkeutumisen ennen uuden avaamista.
     [Tags]    positive
     Create Person In Ui    ${TAG}Edellinen    ${TAG}Edellinen    1980    ${CITY}
     Open Add Dialog
@@ -88,13 +91,19 @@ Matching New Person Appears In Active Search
     Results Count Should Be    2
 
 Non Matching New Person Does Not Appear In Active Search
-    [Documentation]    requirements.md 5.2: haku ajetaan uudelleen, mutta uusi henkilö näkyy vain, jos hän vastaa hakuehtoja.
+    [Documentation]    requirements.md 5.2, 5.7: haku ajetaan uudelleen, mutta uusi henkilö näkyy vain, jos hän vastaa
+    ...    hakuehtoja. Jotta uudelleen ajetun haun tulos muuttuu näkyvästi (testing-standards.md 5.3, odotukset),
+    ...    hakua vastaava merkkihenkilö poistetaan rajapinnan kautta dialogin ollessa auki. Tallennuksen jälkeen
+    ...    odotetaan, että merkkihenkilön rivi on poistunut, ja vasta sitten tarkistetaan uuden henkilön puuttuminen.
     [Tags]    positive
     ${existing}=    Api Create Person    ${TAG}Olemassa    ${TAG}Rajattu    1970    ${TAG} Rajaus
+    ${marker}=    Api Create Person    ${TAG}Merkki    ${TAG}Rajattu    1972    ${TAG} Rajaus
     Search In Ui    city=${TAG} Rajaus
-    Displayed Rows Should Be    ${existing}[customer_number]
+    ${both}=    Numbers Of    ${existing}    ${marker}
+    Displayed Rows Should Be    @{both}
     Open Add Dialog
     Fill Person Form    ${TAG}Muualla    ${TAG}Rajattu    1971    ${TAG} Muualla
+    Api Delete Person    ${marker}[customer_number]
     Click And Wait For Search Response    id=form-save-button
     ${nro}=    Created Customer Number Should Be Shown
     Displayed Rows Should Be    ${existing}[customer_number]
@@ -120,6 +129,7 @@ Filters And Sort Are Kept After Add
     ${x}=    Api Create Person    ${TAG}Xxx    ${TAG}Muu    1972    ${TAG} Sailyy
     Search In Ui    city=${TAG} Sailyy
     Set Filter    last-name    suodatus
+    Displayed Rows Should Be    ${a}[customer_number]    ${c}[customer_number]
     Click Sort    first-name
     Click Sort    first-name
     Displayed Rows Should Be    ${c}[customer_number]    ${a}[customer_number]

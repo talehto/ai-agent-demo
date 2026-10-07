@@ -105,7 +105,7 @@ Vastaus `200 OK`:
 - Asiakasnumero ei muutu.
 - Vastaus `200 OK` sisältää päivitetyn henkilön.
 - Jos henkilöä ei löydy, vastaus on `404`. Validointivirhe palauttaa `422`.
-- **Henkilön olemassaolo tarkistetaan ennen rungon validointia.** Jos henkilöä ei löydy, vastaus on `404`, vaikka runko olisi samalla virheellinen. Tämä koskee myös asiakasnumeroa, joka ei ole 8-numeroinen. Jos runko ei ole kelvollista JSON-objektia, vastaus on `400` (luku 5).
+- **Henkilön olemassaolo tarkistetaan ennen rungon validointia.** Jos henkilöä ei löydy, vastaus on `404`, vaikka runko olisi samalla virheellinen. Tämä koskee myös asiakasnumeroa, joka ei ole 8-numeroinen, ja runkoa, joka ei ole kelvollista JSON-objektia. Olemassa olevaan henkilöön kohdistuvassa pyynnössä runko, joka ei ole kelvollista JSON-objektia, palauttaa `400` (luku 5).
 - Viimeisin tallennus voittaa (ei ristiriitojen tunnistusta).
 
 ### 4.4 Henkilön poisto

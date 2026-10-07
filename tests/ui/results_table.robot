@@ -92,20 +92,28 @@ Filter By Customer Number Last Name Birth Year And City
     Search Paged Persons
     Set Filter    customer-number    ${PAGED}[22][customer_number]
     Displayed Rows Should Be    ${PAGED}[22][customer_number]
+    Results Count Should Be    1
+    # Suodattimen tyhjennyksen jälkeen odotetaan, että kaikki 25 tulosta ovat palanneet, ennen seuraavaa suodatinta.
     Set Filter    customer-number    ${EMPTY}
+    Results Count Should Be    25
     Set Filter    last-name    ${TAG_UPPER}SUKUAC
     Displayed Rows Should Be    ${PAGED}[22][customer_number]
+    Results Count Should Be    1
     Set Filter    last-name    ${EMPTY}
+    Results Count Should Be    25
     Set Filter    birth-year    193
     Displayed Rows Should Be    ${PAGED}[20][customer_number]    ${PAGED}[21][customer_number]
     Results Count Should Be    2
     Set Filter    birth-year    ${EMPTY}
-    Set Filter    city    ${SPACE}CITY
+    Results Count Should Be    25
+    Set Filter    city    eiosumaa
+    Results Count Should Be    0
+    Set Filter    city    CITY
     Results Count Should Be    25
     Page Info Should Be    1    2
 
 Filter Without Matches Shows Zero Results
-    [Documentation]    requirements.md 5.4: suodatus ilman osumia ei näytä rivejä, ja tulosten määrä on 0.
+    [Documentation]    requirements.md 5.4: suodatus ilman osumia ei näytä rivejä, ja tulosten määrä on "0 tulosta".
     [Tags]    negative
     Search Paged Persons
     Set Filter    first-name    eiosumaa
@@ -157,11 +165,36 @@ Sort By First Name And Last Name
     ${page}=    Get Slice From List    ${order}    0    20
     Displayed Rows Should Be    @{page}
 
+First Click On Customer Number Keeps Ascending Order
+    [Documentation]    requirements.md 5.4: oletusjärjestys (asiakasnumero nousevasti) ei ole käyttäjän valitsema
+    ...    lajittelu, joten ensimmäinen klikkaus asiakasnumerosarakkeeseen lajittelee nousevaan järjestykseen ja
+    ...    järjestys pysyy nousevana. Vasta toinen klikkaus vaihtaa laskevaan; lajittelu on numeerinen.
+    ...    Koska ensimmäinen sivu näyttää samalta ennen ja jälkeen klikkauksen, nouseva järjestys todennetaan
+    ...    myös sivulta 2, joka muuttuu näkyvästi (testing-standards.md 5.3, odotukset).
+    [Tags]    positive
+    Search Paged Persons
+    Click Sort    customer-number
+    ${page}=    Get Slice From List    ${PAGED_NUMBERS}    0    20
+    Displayed Rows Should Be    @{page}
+    Click    id=page-next-button
+    Page Info Should Be    2    2
+    ${page}=    Get Slice From List    ${PAGED_NUMBERS}    20
+    Displayed Rows Should Be    @{page}
+    Click Sort    customer-number
+    Page Info Should Be    1    2
+    ${desc}=    Evaluate    list(reversed($PAGED_NUMBERS))
+    ${page}=    Get Slice From List    ${desc}    0    20
+    Displayed Rows Should Be    @{page}
+
 Sort By Customer Number After Other Sort
-    [Documentation]    requirements.md 5.4: asiakasnumerosarakkeen lajittelu numeerisesti nousevaan ja laskevaan.
+    [Documentation]    requirements.md 5.4: kun lajittelu vaihdetaan toisesta sarakkeesta asiakasnumeroon, ensimmäinen
+    ...    klikkaus lajittelee numeerisesti nousevaan ja toinen laskevaan järjestykseen.
     [Tags]    positive
     Search Paged Persons
     Click Sort    birth-year
+    ${by_year}=    Expected Order    birth_year    ${False}
+    ${page}=    Get Slice From List    ${by_year}    0    20
+    Displayed Rows Should Be    @{page}
     Click Sort    customer-number
     ${page}=    Get Slice From List    ${PAGED_NUMBERS}    0    20
     Displayed Rows Should Be    @{page}
@@ -200,9 +233,12 @@ Filter Then Sort Then Paginate
     Search Paged Persons
     Set Filter    first-name    ${TAG_LOWER}etu
     Results Count Should Be    23
-    Click Sort    birth-year
-    Click Sort    birth-year
     ${filtered}=    Evaluate    [p for p in $PAGED if p['first_name'].startswith($TAG + 'Etu')]
+    Click Sort    birth-year
+    ${asc}=    Evaluate    [p['customer_number'] for p in sorted($filtered, key=lambda p: p['birth_year'])]
+    ${page}=    Get Slice From List    ${asc}    0    20
+    Displayed Rows Should Be    @{page}
+    Click Sort    birth-year
     ${order}=    Evaluate    [p['customer_number'] for p in sorted($filtered, key=lambda p: -p['birth_year'])]
     ${page}=    Get Slice From List    ${order}    0    20
     Displayed Rows Should Be    @{page}

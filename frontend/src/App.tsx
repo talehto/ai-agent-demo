@@ -47,9 +47,10 @@ function toCriteria(values: SearchValues): SearchCriteria | null {
 
 function toGlobalError(error: unknown): GlobalError {
   if (error instanceof ApiError) {
-    // The field details are shown for an invalid search (HTTP 400) and for any
-    // field error that the form could not show under a field.
-    return { message: error.message, fields: error.status === 400 || error.status === 422 ? error.fields : [] }
+    // An invalid search (HTTP 400) shows only the backend message (requirements.md 5.8).
+    // The field details are shown only for a field error that the form could not
+    // show under a field (HTTP 422).
+    return { message: error.message, fields: error.status === 422 ? error.fields : [] }
   }
   return { message: UNEXPECTED_ERROR_MESSAGE, fields: [] }
 }
@@ -71,7 +72,8 @@ export default function App() {
   // True while the latest search request is in progress.
   const [searching, setSearching] = useState(false)
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
-  const [sort, setSort] = useState<SortState>(DEFAULT_SORT)
+  // null: the default order (customer number ascending), not chosen by the user.
+  const [sort, setSort] = useState<SortState | null>(null)
   const [page, setPage] = useState(1)
   const [error, setError] = useState<GlobalError | null>(null)
   const [info, setInfo] = useState<InfoMessage | null>(null)
@@ -89,7 +91,8 @@ export default function App() {
 
   // Filter, then sort, then page (requirements.md 5.4).
   const filtered = useMemo(() => filterPersons(results ?? [], filters), [results, filters])
-  const sorted = useMemo(() => sortPersons(filtered, sort), [filtered, sort])
+  const effectiveSort = sort ?? DEFAULT_SORT
+  const sorted = useMemo(() => sortPersons(filtered, effectiveSort), [filtered, effectiveSort])
   const totalPages = pageCount(sorted.length)
   const currentPage = Math.min(page, totalPages)
   const rows = pageRows(sorted, currentPage)
@@ -163,7 +166,7 @@ export default function App() {
     setResults(null)
     setSearching(false)
     setFilters(EMPTY_FILTERS)
-    setSort(DEFAULT_SORT)
+    setSort(null)
     setPage(1)
     setInfo(null)
   }
@@ -216,8 +219,11 @@ export default function App() {
   }
 
   function handleSort(key: ColumnKey) {
+    // The first click on a column sorts ascending, also on the customer number
+    // column of the default order. Only a click on the user's chosen column
+    // toggles the direction (requirements.md 5.4).
     setSort((current) =>
-      current.key === key
+      current?.key === key
         ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
         : { key, direction: 'asc' },
     )
@@ -264,7 +270,7 @@ export default function App() {
           rows={rows}
           filteredCount={sorted.length}
           filters={filters}
-          sort={sort}
+          sort={effectiveSort}
           page={currentPage}
           totalPages={totalPages}
           onFilterChange={handleFilterChange}

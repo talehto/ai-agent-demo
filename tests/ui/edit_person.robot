@@ -15,13 +15,15 @@ Test Tags           edit
 *** Test Cases ***
 Edit Dialog Is Prefilled And Customer Number Is Read Only
     [Documentation]    requirements.md 5.5: Muokkaa avaa lomakedialogin, jossa nykyiset tiedot on esitäytetty, ja
-    ...    asiakasnumero näytetään vain luku -tietona.
+    ...    asiakasnumero näytetään vain luku -tietona. testing-standards.md 3.4: kenttien otsikot sanatarkasti,
+    ...    muokkauksessa myös "Asiakasnumero" (form-customer-number-label).
     [Tags]    positive
     ${p}=    Api Create Person    ${TAG}Esitaytto    ${TAG}Virtanen    1978    ${CITY}
     ${nro}=    Set Variable    ${p}[customer_number]
     Search In Ui    customer_number=${nro}
     Open Edit Dialog    ${nro}
     Get Element States    id=person-form-title    contains    visible
+    Form Labels Should Be Shown    ${True}
     Get Text    id=form-customer-number    ==    ${nro}
     Get Element States    id=form-customer-number    not contains    editable
     Form Should Contain    ${TAG}Esitaytto    ${TAG}Virtanen    1978    ${CITY}
@@ -146,6 +148,7 @@ Filters And Sort Are Kept After Edit
     ${x}=    Api Create Person    ${TAG}Xxx    ${TAG}Muu    1960    ${TAG} Sailyy
     Search In Ui    city=${TAG} Sailyy
     Set Filter    last-name    kept
+    Displayed Rows Should Be    ${a}[customer_number]    ${b}[customer_number]    ${c}[customer_number]
     Click Sort    birth-year
     Click Sort    birth-year
     Displayed Rows Should Be    ${c}[customer_number]    ${b}[customer_number]    ${a}[customer_number]

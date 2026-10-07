@@ -149,8 +149,9 @@ Birth Year Range Is Not Supported
 
 Birth Year Out Of Range Returns Empty List
     [Documentation]    api-conventions.md 4.2: hakuparametria ei validoida muuten, joten vuosi 1850 palauttaa 200 ja tyhjän listan.
+    ...    Haku rajataan ajokohtaiseen tunnisteeseen (testing-standards.md 4.4).
     [Tags]    negative
-    ${resp}=    Search Persons    birth_year=1850
+    ${resp}=    Search Persons    first_name=${FN}    birth_year=1850
     Search Result Numbers Should Be    ${resp}
 
 # ---------------------------------------------------------------------------
@@ -213,8 +214,8 @@ Search With Only Whitespace Parameters Returns Empty List
 # ---------------------------------------------------------------------------
 Non Integer Birth Year Returns 400
     [Documentation]    api-conventions.md 3, 4.2, 5: birth_year ei ole kokonaisluku -> 400 BAD_REQUEST
-    ...    "Invalid search parameter.", fields sisältää birth_year-rivin arvolla "abc".
-    ...    Speksi ei määrää hakuparametrin kenttäviestiä, joten viestistä tarkistetaan vain, että se on ei-tyhjä merkkijono.
+    ...    "Invalid search parameter.", fields sisältää rivin {"field": "birth_year", "value": "abc",
+    ...    "message": "Birth year must be an integer."}.
     [Tags]    negative
     ${resp}=    Search Persons    first_name=${FN}    birth_year=abc
     Invalid Birth Year Search Should Be Rejected    ${resp}    abc
@@ -228,8 +229,15 @@ Decimal Birth Year Returns 400
 Boolean Birth Year Returns 400
     [Documentation]    api-conventions.md 3, 4.2, 5: "true" ei ole kokonaisluku -> 400 "Invalid search parameter.".
     [Tags]    negative
-    ${resp}=    Search Persons    birth_year=true
+    ${resp}=    Search Persons    first_name=${FN}    birth_year=true
     Invalid Birth Year Search Should Be Rejected    ${resp}    true
+
+Invalid Birth Year Parameter Value Is Trimmed
+    [Documentation]    api-conventions.md 4.2, 5: parametrit trimmataan, ja merkkijonoarvo palautetaan value-kentässä
+    ...    trimmattuna: " abc " -> value "abc".
+    [Tags]    negative
+    ${resp}=    Search Persons    first_name=${FN}    birth_year=${SPACE * 2}abc${SPACE}
+    Invalid Birth Year Search Should Be Rejected    ${resp}    abc
 
 
 *** Keywords ***
@@ -256,10 +264,9 @@ Create Search Test Data
     Set Suite Variable    ${P4}    ${p}[customer_number]
 
 Invalid Birth Year Search Should Be Rejected
+    [Documentation]    api-conventions.md 4.2, 5: 400 BAD_REQUEST "Invalid search parameter.", täsmälleen yksi rivi
+    ...    {"field": "birth_year", "value": <annettu arvo>, "message": "Birth year must be an integer."}.
     [Arguments]    ${resp}    ${value}
     ${fields}=    Error Response Should Be    ${resp}    400    BAD_REQUEST    ${MSG_BAD_SEARCH}
     Length Should Be    ${fields}    1
-    ${entry}=    Get Error Field    ${fields}    birth_year
-    Value Should Be Exactly    ${entry}[value]    ${value}    value of birth_year
-    Should Be True    isinstance($entry['message'], str) and $entry['message'].strip() != ''
-    ...    msg=birth_year error message is empty or not a string
+    Error Field Should Be    ${fields}    birth_year    ${value}    ${MSG_BY_SEARCH}

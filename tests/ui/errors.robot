@@ -51,8 +51,7 @@ Deleting Deleted Person Shows Not Found Error
     Search In Ui    city=${TAG} Poistetut
     ${both}=    Numbers Of    ${p}    ${other}
     Displayed Rows Should Be    @{both}
-    Click    id=delete-button-${nro}
-    Wait For Elements State    id=delete-confirm-dialog    visible
+    Open Delete Dialog    ${nro}
     Api Delete Person    ${nro}
     Click And Wait For Search Response    id=delete-confirm-button
     ${message}=    Not Found Message    ${nro}
@@ -62,11 +61,12 @@ Deleting Deleted Person Shows Not Found Error
 
 Invalid Search Parameter Shows Bad Request Error
     [Documentation]    requirements.md 5.8, api-conventions.md 4.2, 5: syntymävuosi, joka ei ole kokonaisluku, ->
-    ...    backend 400 -> globaali virhe, jossa on backendin message "Invalid search parameter.".
+    ...    backend 400 -> globaali virhe on sanatarkasti pelkkä backendin message "Invalid search parameter."
+    ...    ilman kenttätietoja.
     [Tags]    negative
     ${response}=    Search In Ui    last_name=${TAG}    birth_year=abc
     Should Be Equal As Integers    ${response}[status]    400
-    Global Error Should Be    ${MSG_BAD_SEARCH}    exact=${False}
+    Global Error Should Be    ${MSG_BAD_SEARCH}
     No Rows Should Be Displayed
 
 Network Down Shows No Network Connection Error On Search
@@ -117,7 +117,6 @@ Error Message Can Be Closed
     Abort Api Requests    *
     Search Expecting Global Error    ${MSG_UNAVAILABLE}
     Clear Api Routes
-    Get Element States    id=error-message    contains    visible
     Click    id=error-message-close
     Global Error Should Not Be Shown
 

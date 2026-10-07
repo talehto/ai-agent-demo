@@ -20,8 +20,11 @@ List Is Empty On Start
     Get Element Count    id=person-row-${A}[customer_number]    ==    0
 
 Search Form Texts Are In Finnish
-    [Documentation]    requirements.md 5, 5.2, 5.3: painikkeet Hae, Tyhjennä ja "Lisää henkilö" suomeksi.
+    [Documentation]    requirements.md 5, 5.2, 5.3; testing-standards.md 3.1: hakukenttien otsikot "Asiakasnumero",
+    ...    "Etunimi", "Sukunimi", "Syntymävuosi" ja "Paikkakunta" sekä painikkeet Hae, Tyhjennä ja "Lisää henkilö"
+    ...    suomeksi sanatarkasti.
     [Tags]    positive
+    Search Labels Should Be Shown
     Get Text    id=search-button    ==    Hae
     Get Text    id=search-clear-button    ==    Tyhjennä
     Get Text    id=add-person-button    ==    Lisää henkilö
@@ -79,9 +82,9 @@ Search Is Case Insensitive
     [Tags]    positive
     Search In Ui    first_name=${TAG_LOWER}matti
     Displayed Rows Should Be    @{MATTI}
-    Search In Ui    first_name=${TAG_UPPER}MATTI
+    Search Again In Ui    first_name=${TAG_UPPER}MATTI
     Displayed Rows Should Be    @{MATTI}
-    Search In Ui    last_name=${TAG_UPPER}VIRTANEN
+    Search Again In Ui    last_name=${TAG_UPPER}VIRTANEN
     Displayed Rows Should Be    @{VIRTANEN}
 
 Search Handles Scandinavian Letters Case Insensitively
@@ -91,9 +94,9 @@ Search Handles Scandinavian Letters Case Insensitively
     Search In Ui    first_name=${TAG_LOWER}äijö
     Displayed Rows Should Be    ${d}
     Row Should Show Person    ${d}    ${TAG}Äijö    ${TAG}Ålander    1990    ${TAG} Hämeenlinna
-    Search In Ui    last_name=${TAG_UPPER}ÅLANDER
+    Search Again In Ui    last_name=${TAG_UPPER}ÅLANDER
     Displayed Rows Should Be    ${d}
-    Search In Ui    city=${TAG_UPPER} HÄMEENLINNA
+    Search Again In Ui    city=${TAG_UPPER} HÄMEENLINNA
     Displayed Rows Should Be    ${d}
 
 Partial Match Does Not Find Person
@@ -102,7 +105,7 @@ Partial Match Does Not Find Person
     Search In Ui    last_name=${TAG}Virt
     Get Text    id=no-results-message    ==    ${TXT_NO_RESULTS}
     No Rows Should Be Displayed
-    Search In Ui    city=${TAG}
+    Search Again In Ui    city=${TAG}
     Get Text    id=no-results-message    ==    ${TXT_NO_RESULTS}
     No Rows Should Be Displayed
 
@@ -126,12 +129,14 @@ Search By Birth Year Is Exact
     Get Text    id=no-results-message    ==    ${TXT_NO_RESULTS}
 
 Search By Customer Number Is Exact
-    [Documentation]    requirements.md 4: asiakasnumero on tarkka osuma; numeron alkuosa ei löydä henkilöä.
+    [Documentation]    requirements.md 4, 5.4: asiakasnumero on tarkka osuma; numeron alkuosa ei löydä henkilöä.
+    ...    Yhdellä tuloksella tulosten määrä on "1 tulos".
     [Tags]    positive
     ${nro}=    Set Variable    ${B}[customer_number]
     Search In Ui    customer_number=${nro}
     Displayed Rows Should Be    ${nro}
     Row Should Show Person    ${nro}    ${TAG}Matti    ${TAG}Korhonen    1985    ${CITY}
+    Results Count Should Be    1
     Search In Ui    customer_number=${nro}[0:7]
     Get Text    id=no-results-message    ==    ${TXT_NO_RESULTS}
     No Rows Should Be Displayed
@@ -168,6 +173,8 @@ Clear Button Removes Active Search
     Search In Ui    city=${TAG} Tyhjennys
     Get Text    id=no-results-message    ==    ${TXT_NO_RESULTS}
     Click    id=search-clear-button
+    Wait For Elements State    id=no-results-message    hidden
+    Search Fields Should Be Empty
     No Rows Should Be Displayed
     Open Add Dialog
     Fill Person Form    ${TAG}Tyhjennys    ${TAG}Virtanen    1980    ${TAG} Tyhjennys

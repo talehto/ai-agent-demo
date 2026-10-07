@@ -151,6 +151,60 @@ Update With Non Numeric Customer Number Returns 404
     ${resp}=    Update Person Request    abcdefgh    ${body}
     Not Found Error Should Be    ${resp}    abcdefgh
 
+Update Deleted Person With Invalid Body Returns 404
+    [Documentation]    api-conventions.md 4.3: henkilön olemassaolo tarkistetaan ennen rungon validointia, joten
+    ...    olemattomaan henkilöön kohdistuva päivitys virheellisellä rungolla palauttaa 404 (ei 422).
+    [Tags]    negative
+    ${nro}=    Get Deleted Customer Number
+    ${body}=    Person Body    Matti3    ${EMPTY}    ${1850}    ${EMPTY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Not Found Error Should Be    ${resp}    ${nro}
+
+Update Deleted Person With Empty Object Returns 404
+    [Documentation]    api-conventions.md 4.3: olemassaolo tarkistetaan ensin; puuttuvat kentät eivät muuta 404-vastausta.
+    [Tags]    negative
+    ${nro}=    Get Deleted Customer Number
+    ${body}=    Create Dictionary
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Not Found Error Should Be    ${resp}    ${nro}
+
+Update With 7 Digit Customer Number And Invalid Body Returns 404
+    [Documentation]    api-conventions.md 4.3: myös ei-8-numeroinen asiakasnumero palauttaa 404, vaikka runko olisi
+    ...    samalla virheellinen.
+    [Tags]    negative
+    ${body}=    Person Body    ${SPACE}    O'Brien    abc    ${EMPTY}
+    ${resp}=    Update Person Request    1234567    ${body}
+    Not Found Error Should Be    ${resp}    1234567
+
+Update With Non Numeric Customer Number And Invalid Body Returns 404
+    [Documentation]    api-conventions.md 4.3: ei-numeerinen asiakasnumero palauttaa 404 ennen rungon validointia.
+    [Tags]    negative
+    ${body}=    Body With Field    birth_year    ${2101}
+    ${resp}=    Update Person Request    abcdefgh    ${body}
+    Not Found Error Should Be    ${resp}    abcdefgh
+
+Update Deleted Person With Invalid Json Returns 404
+    [Documentation]    api-conventions.md 4.3, 5: olemassaolo tarkistetaan ennen rungon validointia myös silloin, kun runko
+    ...    ei ole kelvollista JSONia; olematon henkilö -> 404 NOT_FOUND (400 vain olemassa olevalle henkilölle).
+    [Tags]    negative
+    ${nro}=    Get Deleted Customer Number
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${nro}    {bad
+    Not Found Error Should Be    ${resp}    ${nro}
+
+Update Deleted Person With Array Body Returns 404
+    [Documentation]    api-conventions.md 4.3, 5: runko [] ei ole JSON-objekti, mutta olematon henkilö -> 404 NOT_FOUND.
+    [Tags]    negative
+    ${nro}=    Get Deleted Customer Number
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${nro}    []
+    Not Found Error Should Be    ${resp}    ${nro}
+
+Update With 7 Digit Customer Number And Invalid Json Returns 404
+    [Documentation]    api-conventions.md 4.3, 5: ei-8-numeroinen asiakasnumero -> 404 NOT_FOUND, vaikka runko ei ole
+    ...    kelvollista JSONia.
+    [Tags]    negative
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/1234567    {bad
+    Not Found Error Should Be    ${resp}    1234567
+
 # ---------------------------------------------------------------------------
 # Validointi (422) ja rungon virheet (400)
 # ---------------------------------------------------------------------------
@@ -180,13 +234,55 @@ Update With Empty First Name Returns 422
     Single Field Validation Error Should Be    ${resp}    first_name    ${EMPTY}    ${MSG_FN_REQUIRED}
 
 Update With Whitespace Last Name Returns 422
-    [Documentation]    api-conventions.md 4.3; requirements.md 3, 3.1: pelkät välilyönnit -> "Last name is required." (value "  " tai "").
+    [Documentation]    api-conventions.md 4.3, 5; requirements.md 3, 3.1: pelkät välilyönnit -> "Last name is required.",
+    ...    value trimmattuna "".
     [Tags]    negative
     ${person}=    Create Person
     ${body}=    Body With Field    last_name    ${SPACE * 2}
     ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
-    ${fields}=    Validation Error Should Have Fields    ${resp}    1
-    Error Field Should Have Message    ${fields}    last_name    ${MSG_LN_REQUIRED}    ${SPACE * 2}    ${EMPTY}
+    Single Field Validation Error Should Be    ${resp}    last_name    ${EMPTY}    ${MSG_LN_REQUIRED}
+
+Update Error Value Is Trimmed
+    [Documentation]    api-conventions.md 4.3, 5: merkkijonoarvo palautetaan value-kentässä trimmattuna myös päivityksessä.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    first_name    ${SPACE * 2}Matti3${SPACE}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    first_name    Matti3    ${MSG_FN_CHARS}
+
+Update With Numeric String Birth Year Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3, 3.1: merkkijono "1978" ei kelpaa syntymävuodeksi,
+    ...    value on merkkijono "1978".
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    birth_year    1978
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    1978    ${MSG_BY_RANGE}
+
+Update With Integral Float Birth Year Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3, 3.1: desimaaliluku 1978.0 ei kelpaa, value 1978.0.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    birth_year    ${1978.0}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${1978.0}    ${MSG_BY_RANGE}
+
+Update With Empty String Birth Year Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3, 3.1: "" tulkitaan puuttuvaksi -> "Birth year is required.".
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    birth_year    ${EMPTY}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${EMPTY}    ${MSG_BY_REQUIRED}
+
+Update With Number As First Name Returns 422
+    [Documentation]    api-conventions.md 4.3; requirements.md 3, 3.1: nimi ei ole merkkijono -> "First name may only
+    ...    contain letters and hyphens.", value 123.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${body}=    Body With Field    first_name    ${123}
+    ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
+    Single Field Validation Error Should Be    ${resp}    first_name    ${123}    ${MSG_FN_CHARS}
 
 Update With 31 Character First Name Returns 422
     [Documentation]    api-conventions.md 4.3; requirements.md 3.1: "First name must be at most 30 characters.".
@@ -243,13 +339,14 @@ Update With Empty Object Returns All Required Errors
     Error Field Should Be    ${fields}    city    ${None}    ${MSG_CITY_REQUIRED}
 
 Update With All Fields Invalid Returns Every Field Error
-    [Documentation]    api-conventions.md 5: fields sisältää jokaisen virheellisen kentän arvoineen.
+    [Documentation]    api-conventions.md 5: fields sisältää jokaisen virheellisen kentän arvoineen
+    ...    (merkkijonot trimmattuina, " " -> "").
     [Tags]    negative
     ${person}=    Create Person
     ${body}=    Person Body    ${SPACE}    O'Brien    abc    ${EMPTY}
     ${resp}=    Update Person Request    ${person}[customer_number]    ${body}
     ${fields}=    Validation Error Should Have Fields    ${resp}    4
-    Error Field Should Have Message    ${fields}    first_name    ${MSG_FN_REQUIRED}    ${SPACE}    ${EMPTY}
+    Error Field Should Be    ${fields}    first_name    ${EMPTY}    ${MSG_FN_REQUIRED}
     Error Field Should Be    ${fields}    last_name    O'Brien    ${MSG_LN_CHARS}
     Error Field Should Be    ${fields}    birth_year    abc    ${MSG_BY_RANGE}
     Error Field Should Be    ${fields}    city    ${EMPTY}    ${MSG_CITY_REQUIRED}
@@ -270,6 +367,16 @@ Update With Invalid Json Body Returns 400
     [Tags]    negative
     ${person}=    Create Person
     ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${person}[customer_number]    {"first_name": "${TAG}",,}
+    Bad Request Body Error Should Be    ${resp}
+    ${found}=    Find Person By Number    ${person}[customer_number]
+    Should Be Equal    ${found}    ${person}
+
+Update With Array Body Returns 400
+    [Documentation]    api-conventions.md 4.3, 5: runko ei ole JSON-objekti (taulukko []) -> 400 BAD_REQUEST
+    ...    "Invalid request body.", fields []; tietoja ei muuteta.
+    [Tags]    negative
+    ${person}=    Create Person
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${person}[customer_number]    []
     Bad Request Body Error Should Be    ${resp}
     ${found}=    Find Person By Number    ${person}[customer_number]
     Should Be Equal    ${found}    ${person}

@@ -29,6 +29,7 @@ ${MSG_FN_CHARS}         First name may only contain letters and hyphens.
 ${MSG_LN_CHARS}         Last name may only contain letters and hyphens.
 ${MSG_BY_RANGE}         Birth year must be an integer between 1900 and 2100.
 ${MSG_CITY_LENGTH}      City must be at most 50 characters.
+${MSG_BY_SEARCH}        Birth year must be an integer.
 ${CUSTOMER_NUMBER_RE}   ^[1-9][0-9]{7}$
 
 
@@ -143,7 +144,8 @@ Delete Person Request
     RETURN    ${resp}
 
 Send Raw Json Body
-    [Documentation]    Lähettää raakarungon (esim. rikkinäisen JSONin) Content-Type: application/json -otsakkeella.
+    [Documentation]    Lähettää raakarungon (esim. rikkinäisen JSONin tai taulukon ``[]``)
+    ...    Content-Type: application/json -otsakkeella.
     [Arguments]    ${method}    ${path}    ${raw}
     &{headers}=    Create Dictionary    Content-Type=application/json
     ${resp}=    Run Keyword    ${method} On Session    ${SESSION}    ${path}
@@ -167,7 +169,8 @@ Response Should Be Json
     Should Start With    ${resp.headers}[Content-Type]    application/json
 
 Value Should Be Exactly
-    [Documentation]    Vertaa arvoa ja tyyppiä (esim. 1850 ei ole "1850" eikä True ole 1).
+    [Documentation]    Vertaa arvoa ja tyyppiä (esim. 1850 ei ole "1850", 1978.0 ei ole 1978 eikä True ole 1).
+    ...    api-conventions.md 5: value palautetaan alkuperäisenä tyyppinä, merkkijonot trimmattuina.
     [Arguments]    ${actual}    ${expected}    ${what}=value
     Should Be True    type($actual) is type($expected) and $actual == $expected
     ...    msg=${what}: expected ${expected} (${{type($expected).__name__}}), got ${actual} (${{type($actual).__name__}})
@@ -282,20 +285,6 @@ Error Field Should Be
     ${entry}=    Get Error Field    ${fields}    ${field}
     Value Should Be Exactly    ${entry}[message]    ${message}    message of ${field}
     Value Should Be Exactly    ${entry}[value]    ${value}    value of ${field}
-
-Error Field Should Have Message
-    [Documentation]    Kuten Error Field Should Be, mutta value saa olla mikä tahansa annetuista vaihtoehdoista.
-    [Arguments]    ${fields}    ${field}    ${message}    @{allowed_values}
-    ${entry}=    Get Error Field    ${fields}    ${field}
-    Value Should Be Exactly    ${entry}[message]    ${message}    message of ${field}
-    ${actual}=    Set Variable    ${entry}[value]
-    ${matched}=    Set Variable    ${False}
-    FOR    ${allowed}    IN    @{allowed_values}
-        IF    type($allowed) is type($actual) and $allowed == $actual
-            ${matched}=    Set Variable    ${True}
-        END
-    END
-    Should Be True    ${matched}    msg=value of ${field}: got '${actual}', expected one of ${allowed_values}
 
 Single Field Validation Error Should Be
     [Documentation]    422, jossa on täsmälleen yksi virheellinen kenttä odotetulla arvolla ja viestillä.

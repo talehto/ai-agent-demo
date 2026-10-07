@@ -1,6 +1,6 @@
 import type { ApiFieldError } from '../api'
 
-/** A global error: an English message and, for HTTP 400, the invalid fields. */
+/** A global error: an English message and, for an unexpected HTTP 422, the invalid fields. */
 export interface GlobalError {
   message: string
   fields: ApiFieldError[]

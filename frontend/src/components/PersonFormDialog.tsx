@@ -61,13 +61,17 @@ export function PersonFormDialog({ person, onSave, onCancel, messages }: PersonF
         <form onSubmit={handleSubmit} noValidate>
           {person && (
             <div className="field">
-              <label htmlFor="form-customer-number">Asiakasnumero</label>
+              <label id="form-customer-number-label" htmlFor="form-customer-number">
+                Asiakasnumero
+              </label>
               <input id="form-customer-number" type="text" value={person.customer_number} readOnly />
             </div>
           )}
           {FORM_FIELDS.map((field) => (
             <div className="field" key={field.key}>
-              <label htmlFor={field.id}>{field.label}</label>
+              <label id={`${field.id}-label`} htmlFor={field.id}>
+                {field.label}
+              </label>
               <input
                 id={field.id}
                 type="text"

@@ -48,13 +48,12 @@ Invalid Request Body Uses Unified Format On Update
 
 Invalid Search Parameter Uses Unified Format
     [Documentation]    api-conventions.md 3, 4.2, 5: 400 BAD_REQUEST "Invalid search parameter.", fields-rivissä
-    ...    field birth_year ja virheellinen arvo; ei FastAPIn detail-kenttää.
+    ...    field birth_year, virheellinen arvo ja viesti "Birth year must be an integer."; ei FastAPIn detail-kenttää.
     [Tags]    search    negative
     ${resp}=    Search Persons    first_name=${TAG}    birth_year=19x8
     ${fields}=    Error Response Should Be    ${resp}    400    BAD_REQUEST    ${MSG_BAD_SEARCH}
     Length Should Be    ${fields}    1
-    ${entry}=    Get Error Field    ${fields}    birth_year
-    Value Should Be Exactly    ${entry}[value]    19x8    value of birth_year
+    Error Field Should Be    ${fields}    birth_year    19x8    ${MSG_BY_SEARCH}
     Dictionary Should Not Contain Key    ${resp.json()}    detail
 
 Not Found Uses Unified Format On Update

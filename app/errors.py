@@ -5,6 +5,7 @@ Every error, including FastAPI's default ones, is returned as
 """
 
 import logging
+import math
 import traceback
 from http import HTTPStatus
 from typing import Any
@@ -33,6 +34,9 @@ class ApiError(Exception):
 
 
 def field_error(field: str, value: Any, message: str) -> dict[str, Any]:
+    # String values are returned trimmed, other values as is (api-conventions.md 5).
+    if isinstance(value, str):
+        value = value.strip()
     return {"field": field, "value": value, "message": message}
 
 
@@ -48,6 +52,10 @@ def invalid_search_parameter(fields: list[dict[str, Any]]) -> ApiError:
     return ApiError(400, "BAD_REQUEST", "Invalid search parameter.", fields)
 
 
+def invalid_request_body() -> ApiError:
+    return ApiError(400, "BAD_REQUEST", "Invalid request body.")
+
+
 def error_response(
     status_code: int, code: str, message: str, fields: list[dict[str, Any]] | None = None
 ) -> JSONResponse:
@@ -55,6 +63,17 @@ def error_response(
         status_code=status_code,
         content={"error": {"code": code, "message": message, "fields": fields or []}},
     )
+
+
+def has_non_finite_number(value: Any) -> bool:
+    """True if the value contains NaN or Infinity, which are not valid JSON."""
+    if isinstance(value, float):
+        return not math.isfinite(value)
+    if isinstance(value, dict):
+        return any(has_non_finite_number(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(has_non_finite_number(item) for item in value)
+    return False
 
 
 async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
@@ -65,8 +84,14 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     errors = exc.errors()
 
     # Invalid JSON, a missing body or a body that is not a JSON object.
+    # NaN and Infinity are accepted by Python's JSON parser but are not valid JSON.
     if any(
-        err["loc"][0] == "body" and (len(err["loc"]) == 1 or err["type"] == "json_invalid")
+        err["loc"][0] == "body"
+        and (
+            len(err["loc"]) == 1
+            or err["type"] == "json_invalid"
+            or has_non_finite_number(err.get("input"))
+        )
         for err in errors
     ):
         return error_response(400, "BAD_REQUEST", "Invalid request body.")

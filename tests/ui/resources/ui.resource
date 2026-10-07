@@ -3,8 +3,16 @@ Documentation       Yhteiset avainsanat ja muuttujat asiakasrekisterin UI-testei
 ...                 Speksit: specs/requirements.md luvut 3, 5 ja 9, specs/testing-standards.md luvut 3 ja 5.
 ...
 ...                 Elementit paikannetaan vain id:llä (testing-standards.md 5.3). Taulukon rivien
-...                 luettelemiseen käytetään id-prefiksiä (``[id^="person-row-"]``), koska rivien
-...                 id:t sisältävät asiakasnumeron.
+...                 määrän ja järjestyksen tarkistamiseen rivit luetellaan id-prefiksillä
+...                 ``css=[id^="person-row-"]``, mikä on testing-standards.md 5.3:n sallima poikkeus
+...                 (rivien id:t sisältävät ajokohtaisen asiakasnumeron).
+...
+...                 Odotukset (testing-standards.md 5.3): Browser-kirjaston oletusaikakatkaisu on
+...                 ${BROWSER_TIMEOUT} (asetetaan kirjaston tuonnissa ja suite setupissa). Kaikki tarkistukset
+...                 ovat odottavia (``Get Text ... ==``, ``Wait For Elements State``, ``Get Element Count ... ==``
+...                 tai uudelleenyritys), eikä kiinteitä Sleep-viiveitä käytetä. Arvo luetaan vasta, kun
+...                 edellisen toiminnon tila on vaihtunut (dialogi sulkeutunut, hakuvastaus saapunut tai
+...                 näytetty arvo vaihtunut). Näytetyt arvot verrataan tekstinä.
 ...
 ...                 Testidata yksilöidään ajokohtaisella tunnisteella ${TAG} (Rftest + 8 kirjainta).
 ...                 Rajapinnan kautta luodut ja UI:ssa lisätyt henkilöt kirjataan listaan
@@ -15,19 +23,23 @@ Documentation       Yhteiset avainsanat ja muuttujat asiakasrekisterin UI-testei
 Library             Collections
 Library             String
 Library             RequestsLibrary
-Library             Browser    jsextension=${CURDIR}${/}browser_network.js    timeout=10s
+Library             Browser    jsextension=${CURDIR}${/}browser_network.js    timeout=${BROWSER_TIMEOUT}
 
 
 *** Variables ***
 ${UI_URL}                   http://127.0.0.1:5174
 ${API_URL}                  http://127.0.0.1:8001
 ${HEADLESS}                 ${True}
+# Suite-tason oletusaikakatkaisu odottaville tarkistuksille (testing-standards.md 5.3: vähintään 10 s).
+${BROWSER_TIMEOUT}          10s
 ${API_SESSION}              uiapi
 ${PERSONS}                  /api/v1/persons
 ${CUSTOMER_NUMBER_RE}       ^[1-9][0-9]{7}$
 ${SEARCH_RESPONSE}          response => response.request().method() === 'GET' && response.url().includes('/api/v1/persons')
+${SAVE_RESPONSE}            response => ['POST', 'PUT'].includes(response.request().method()) && response.url().includes('/api/v1/persons')
 
-# UI-tekstit (requirements.md 5)
+# UI-tekstit (requirements.md 5; kenttien otsikot testing-standards.md 3.1, 3.4)
+@{FIELD_LABELS}             Asiakasnumero    Etunimi    Sukunimi    Syntymävuosi    Paikkakunta
 ${TXT_ENTER_CRITERIA}       Anna vähintään yksi hakuehto.
 ${TXT_NO_RESULTS}           Ei hakutuloksia.
 ${TXT_DELETE_QUESTION}      Haluatko varmasti poistaa?
@@ -70,6 +82,7 @@ Initialize Ui Suite
     ${names}=    Create List
     Set Suite Variable    ${ENTERED_FIRST_NAMES}    ${names}
     Create Session    ${API_SESSION}    ${API_URL}    disable_warnings=1
+    Set Browser Timeout    ${BROWSER_TIMEOUT}
     New Browser    chromium    headless=${HEADLESS}
     New Context    viewport={'width': 1400, 'height': 1000}
     New Page    ${UI_URL}
@@ -203,7 +216,19 @@ Click And Wait For Search Response
 No Search Request Should Be Sent
     [Documentation]    Klikkaa elementtiä ja todentaa, ettei UI tee hakupyyntöä (GET /api/v1/persons) ${timeout} kuluessa.
     [Arguments]    ${locator}    ${timeout}=2s
-    ${promise}=    Promise To    Wait For Response    matcher=${SEARCH_RESPONSE}    timeout=${timeout}
+    No Api Response Should Arrive    ${locator}    ${SEARCH_RESPONSE}    ${timeout}
+
+No Save Request Should Be Sent
+    [Documentation]    Klikkaa elementtiä ja todentaa, ettei UI lähetä tallennuspyyntöä (POST tai PUT /api/v1/persons)
+    ...    ${timeout} kuluessa (requirements.md 5.2: UI validoi ennen lähetystä).
+    [Arguments]    ${locator}    ${timeout}=2s
+    No Api Response Should Arrive    ${locator}    ${SAVE_RESPONSE}    ${timeout}
+
+No Api Response Should Arrive
+    [Documentation]    Klikkaa elementtiä ja todentaa, ettei ehtoa ${matcher} vastaavaa vastausta tule ${timeout} kuluessa.
+    ...    Negatiivinen odotus on aikarajattu odotus tapahtumalle, ei kiinteä viive.
+    [Arguments]    ${locator}    ${matcher}    ${timeout}
+    ${promise}=    Promise To    Wait For Response    matcher=${matcher}    timeout=${timeout}
     Click    ${locator}
     Run Keyword And Expect Error    *    Wait For    ${promise}
 
@@ -214,6 +239,26 @@ Search In Ui
     Fill Search Form    ${customer_number}    ${first_name}    ${last_name}    ${birth_year}    ${city}
     ${response}=    Click And Wait For Search Response    id=search-button
     RETURN    ${response}
+
+Search Again In Ui
+    [Documentation]    Uusi haku samassa näkymässä niin, ettei edellisen haun tulosta voi lukea uuden haun tuloksena:
+    ...    ensin Tyhjennä ja odotus, että taulukko ja "Ei hakutuloksia." -teksti ovat poistuneet, sitten haku
+    ...    ja hakuvastauksen odotus (testing-standards.md 5.3, odotukset). Käytetään, kun peräkkäisten hakujen
+    ...    odotettu näkymä voi olla sama.
+    [Arguments]    ${customer_number}=${EMPTY}    ${first_name}=${EMPTY}    ${last_name}=${EMPTY}
+    ...    ${birth_year}=${EMPTY}    ${city}=${EMPTY}
+    Click    id=search-clear-button
+    Results Table Should Not Be Shown
+    Wait For Elements State    id=no-results-message    hidden
+    ${response}=    Search In Ui    ${customer_number}    ${first_name}    ${last_name}    ${birth_year}    ${city}
+    RETURN    ${response}
+
+Search Labels Should Be Shown
+    [Documentation]    testing-standards.md 3.1: hakukenttien otsikot sanatarkasti suomeksi.
+    ${ids}=    Create List    customer-number    first-name    last-name    birth-year    city
+    FOR    ${id}    ${text}    IN ZIP    ${ids}    ${FIELD_LABELS}
+        Get Text    id=search-${id}-label    ==    ${text}
+    END
 
 Search Fields Should Be Empty
     FOR    ${field}    IN    customer-number    first-name    last-name    birth-year    city
@@ -244,7 +289,7 @@ Displayed Row Numbers Should Equal
 Displayed Rows Should Be
     [Documentation]    Odottaa, että taulukossa näkyvät täsmälleen annetut rivit annetussa järjestyksessä.
     [Arguments]    @{expected}
-    Wait Until Keyword Succeeds    10s    250ms    Displayed Row Numbers Should Equal    @{expected}
+    Wait Until Keyword Succeeds    ${BROWSER_TIMEOUT}    250ms    Displayed Row Numbers Should Equal    @{expected}
 
 No Rows Should Be Displayed
     Displayed Rows Should Be
@@ -253,18 +298,24 @@ Results Table Should Not Be Shown
     Wait For Elements State    id=results-table    hidden
 
 Row Should Show Person
-    [Documentation]    Rivin solut näyttävät henkilön tiedot sanatarkasti.
+    [Documentation]    Rivin solut näyttävät henkilön tiedot sanatarkasti. Numerot verrataan tekstinä
+    ...    (testing-standards.md 5.3).
     [Arguments]    ${nro}    ${first_name}    ${last_name}    ${birth_year}    ${city}
-    Get Text    id=cell-customer-number-${nro}    ==    ${nro}
+    Get Text    id=cell-customer-number-${nro}    ==    ${{str($nro)}}
     Get Text    id=cell-first-name-${nro}    ==    ${first_name}
     Get Text    id=cell-last-name-${nro}    ==    ${last_name}
     Get Text    id=cell-birth-year-${nro}    ==    ${{str($birth_year)}}
     Get Text    id=cell-city-${nro}    ==    ${city}
 
 Results Count Should Be
-    [Documentation]    requirements.md 5.4: tulosten määrä suodatuksen jälkeen, esim. "12 tulosta".
+    [Documentation]    requirements.md 5.4: tulosten määrä suodatuksen jälkeen: "1 tulos", muuten "N tulosta"
+    ...    (esim. "0 tulosta", "12 tulosta").
     [Arguments]    ${count}
-    Get Text    id=results-count    ==    ${count} tulosta
+    IF    int($count) == 1
+        Get Text    id=results-count    ==    1 tulos
+    ELSE
+        Get Text    id=results-count    ==    ${count} tulosta
+    END
 
 Page Info Should Be
     [Documentation]    requirements.md 5.4: sivuilmaisin "Sivu X / Y".
@@ -292,6 +343,12 @@ Open Edit Dialog
     Click    id=edit-button-${nro}
     Wait For Elements State    id=person-form-dialog    visible
 
+Open Delete Dialog
+    [Documentation]    requirements.md 5.6: Poista-painike avaa vahvistusdialogin; odotetaan, että dialogi on näkyvissä.
+    [Arguments]    ${nro}
+    Click    id=delete-button-${nro}
+    Wait For Elements State    id=delete-confirm-dialog    visible
+
 Fill Person Form
     [Documentation]    Täyttää lomakkeen kentät. Etunimi kirjataan siivouksen varmistusta varten.
     [Arguments]    ${first_name}    ${last_name}    ${birth_year}    ${city}
@@ -301,6 +358,21 @@ Fill Person Form
     Fill Text    id=form-last-name    ${last_name}
     Fill Text    id=form-birth-year    ${birth_year}
     Fill Text    id=form-city    ${city}
+
+Form Labels Should Be Shown
+    [Documentation]    testing-standards.md 3.4: lomakkeen kenttien otsikot sanatarkasti suomeksi. Asiakasnumeron otsikko
+    ...    (form-customer-number-label) näkyy vain muokkauksessa (${edit}=${True}).
+    [Arguments]    ${edit}
+    IF    ${edit}
+        Get Text    id=form-customer-number-label    ==    ${FIELD_LABELS}[0]
+    ELSE
+        Get Element Count    id=form-customer-number-label    ==    0
+    END
+    ${ids}=    Create List    first-name    last-name    birth-year    city
+    ${texts}=    Get Slice From List    ${FIELD_LABELS}    1
+    FOR    ${id}    ${text}    IN ZIP    ${ids}    ${texts}
+        Get Text    id=form-${id}-label    ==    ${text}
+    END
 
 Form Should Contain
     [Arguments]    ${first_name}    ${last_name}    ${birth_year}    ${city}
@@ -373,15 +445,11 @@ Only Field Error Should Be
 # Viestit (requirements.md 5.8)
 # ---------------------------------------------------------------------------
 Global Error Should Be
-    [Documentation]    Globaali virheilmoitus on sanatarkasti annettu viesti (oletus). ${exact}=${False} sallii
-    ...    lisätekstin, esim. 400-virheen kenttätiedot, joiden muotoa speksi ei määrää (requirements.md 5.8).
-    [Arguments]    ${message}    ${exact}=${True}
+    [Documentation]    Globaali virheilmoitus on sanatarkasti annettu viesti (requirements.md 5.8). Myös 400-haun
+    ...    virhe on pelkkä backendin message ilman kenttätietoja.
+    [Arguments]    ${message}
     Wait For Elements State    id=error-message    visible
-    IF    ${exact}
-        Get Text    id=error-message    ==    ${message}
-    ELSE
-        Get Text    id=error-message    *=    ${message}
-    END
+    Get Text    id=error-message    ==    ${message}
 
 Global Error Should Not Be Shown
     Wait For Elements State    id=error-message    hidden
