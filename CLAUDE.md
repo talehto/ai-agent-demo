@@ -15,14 +15,17 @@ Speksit ovat hyväksyttyjä ja ne ovat määräävä lähde. Jos toteutus vaatii
 Koodimuutokset tehdään agenteilla. Pääistunto ohjaa kierrosta, koska agentit eivät voi käynnistää toisiaan:
 
 1. **Toteutus:** käynnistä `coder`-agentti tehtävällä.
-2. **Testien generointi:** jos tehtävä muuttaa rajapintaa, käynnistä `tester`-agentti tilassa 1 (testien generointi ja päivitys) ja anna sille coderin raportin "Katselmoitava laajuus". Rajapinta muuttuu, jos coderin muutetuissa tiedostoissa on `app/`- tai `alembic/`-kansion tiedostoja, tai jos tehtävä muuttaa `api-conventions.md`:tä tai `requirements.md`:n lukuja 2–4. Muuten siirry suoraan kohtaan 3.
+2. **Testien generointi:** jos tehtävä muuttaa rajapintaa tai käyttöliittymää, käynnistä `tester`-agentti tilassa 1 (testien generointi ja päivitys) ja anna sille coderin raportin "Katselmoitava laajuus". Kerro testityyppi:
+   - **API**, jos coderin muutetuissa tiedostoissa on `app/`- tai `alembic/`-kansion tiedostoja, tai jos tehtävä muuttaa `api-conventions.md`:tä tai `requirements.md`:n lukuja 2–4.
+   - **UI**, jos muutetuissa tiedostoissa on `frontend/`-kansion tiedostoja, tai jos tehtävä muuttaa `requirements.md`:n lukua 5 tai `testing-standards.md`:n id-listaa.
+   - Muuten siirry suoraan kohtaan 3.
 3. **Katselmointi:** käynnistä `reviewer`-agentti ja anna sille sellaisenaan coderin raportti ja testaajan raportti, jos sellainen on. Raporttien alussa on katselmoitava laajuus (koodi ja testit), jonka mukaan reviewer katselmoi vain tämän tehtävän muutokset.
 4. **Korjaukset:** jos tulos on `CHANGES_REQUESTED`, ohjaa löydökset sijainnin mukaan:
    - Löydökset kansiossa `tests/` menevät testaajalle, muut coderille.
    - Anna palaute sellaisenaan, mieluiten samalle agentille, jotta konteksti säilyy.
    - Jos coderin korjaus muuttaa rajapintaa, anna sen raportti myös testaajalle testien päivitystä varten.
    - Palaa kohtaan 3 ja anna reviewerille korjausraportit ja edellinen palaute.
-5. **Testien ajo:** kun tulos on `APPROVED` ja tehtävä koski backendiä tai testejä, käynnistä `tester`-agentti tilassa 2 (testien ajaminen). Testaaja ajaa koko rajapintatestisarjan.
+5. **Testien ajo:** kun tulos on `APPROVED` ja tehtävä koski backendiä, frontendiä tai testejä, käynnistä `tester`-agentti tilassa 2 (testien ajaminen). Testaaja ajaa rajapinta- ja UI-testit ja muodostaa yhdistetyn raportin (`testing-standards.md` luku 6).
    - `PASSED`: siirry kohtaan 6.
    - `FAILED`: ohjaa epäonnistumiset luokituksen mukaan:
      - SOVELLUSVIRHE: coderille.
@@ -56,12 +59,16 @@ alembic upgrade head                  # migraatiot
 fastapi dev app/main.py               # backend, http://localhost:8000/docs
 ```
 
-Rajapintatestit (Robot Framework, ks. `specs/testing-standards.md` luku 4):
+Testit (Robot Framework, ks. `specs/testing-standards.md` luvut 4–6). Robot ajetaan Bashissa tai PowerShell 7:ssä, ei Windows PowerShell 5.1:ssä:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\rfbrowser.exe init chromium                         # kerran, UI-testien selain
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8001     # testibackend omaan porttiin
-.\.venv\Scripts\robot.exe --outputdir test-results --xunit xunit.xml --variable BASE_URL:http://127.0.0.1:8001 tests/api
+cd frontend; $env:API_PROXY_TARGET = "http://127.0.0.1:8001"; npx vite --port 5174 --strictPort   # UI-testien frontend
+.\.venv\Scripts\robot.exe --outputdir test-results/api --name API --xunit xunit.xml --variable BASE_URL:http://127.0.0.1:8001 tests/api
+.\.venv\Scripts\robot.exe --outputdir test-results/ui --name UI --xunit xunit.xml tests/ui
+.\.venv\Scripts\rebot.exe --name "Asiakasrekisteri" --outputdir test-results/combined --output output.xml --xunit xunit.xml test-results/api/output.xml test-results/ui/output.xml
 ```
 
 ## Keskeiset säännöt
@@ -72,4 +79,4 @@ Rajapintatestit (Robot Framework, ks. `specs/testing-standards.md` luku 4):
 - Kaikki API-virheet palautetaan yhtenäisessä muodossa (`specs/api-conventions.md`, luku 5).
 - Henkilötietoja ei kirjoiteta lokeihin.
 - Skeeman muutokset tehdään Alembic-migraatioina.
-- Unit-testejä ei tarvita. Rajapintatestit (`tests/api/`) johdetaan speksistä, ja niistä vastaa `tester`-agentti. Coder ei kirjoita testejä, eikä testaaja muokkaa sovelluskoodia.
+- Unit-testejä ei tarvita. Rajapintatestit (`tests/api/`) ja UI-testit (`tests/ui/`) johdetaan speksistä, ja niistä vastaa `tester`-agentti. Coder ei kirjoita testejä, eikä testaaja muokkaa sovelluskoodia.

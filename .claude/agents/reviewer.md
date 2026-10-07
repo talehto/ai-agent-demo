@@ -68,6 +68,13 @@ Varmista laajuus lisäksi komennoilla `git status` ja `git diff`. Jokainen hyvä
 - Jokaisessa testissä on speksiviittaus ja tagit. Yhteiset avainsanat ovat tiedostossa `tests/api/resources/api.resource`.
 - Testaaja ei ole muuttanut sovelluskoodia.
 
+**UI-testit** (kun testaajan raportissa on UI-testejä; säännöt `testing-standards.md` luvussa 5)
+- Elementit paikannetaan vain speksin id:illä (luku 3). Teksti- tai CSS-paikantimia ei ole.
+- UI-tekstit (suomeksi) ja virheilmoitukset (englanniksi) tarkistetaan sanatarkasti speksin mukaan.
+- Kattavuus vastaa lukua 5.3. Erityisesti tarkistetaan sivutus (20 riviä), suodatus, lajittelu, poiston vahvistus, listan päivittyminen ja virhetilanteet (luku 5.8).
+- Odotukset tehdään Browser-kirjaston odottavilla tarkistuksilla eikä kiinteillä `Sleep`-viiveillä.
+- Testit käyttävät portteja 8001 ja 5174 eivätkä koske kehityspalvelimiin.
+
 ## Tarkistukset, jotka ajat itse
 
 Aja nämä. Älä luota pelkästään coder-agentin raporttiin.
@@ -75,7 +82,7 @@ Aja nämä. Älä luota pelkästään coder-agentin raporttiin.
 2. `npm run build` kansiossa `frontend/`
 3. Grep kaikille `testing-standards.md`:n id:ille
 4. Jos PostgreSQL on käytettävissä: `alembic upgrade head` ja endpointien kokeilu (lisäys, haku, päivitys, poisto, 404, 422 ja 400).
-5. Jos testejä on muutettu: syntaksin tarkistus `.venv/Scripts/robot.exe --dryrun --output NONE --report NONE --log NONE tests/api`. Varsinaista testiajoa et tee, sen hoitaa testaaja hyväksynnän jälkeen.
+5. Jos testejä on muutettu: syntaksin tarkistus Bashissa `.venv/Scripts/robot.exe --dryrun --output NONE --report NONE --log NONE tests/api` (ja `tests/ui`). Varsinaista testiajoa et tee, sen hoitaa testaaja hyväksynnän jälkeen.
 
 Et saa muokata tiedostoja etkä ajaa komentoja, jotka muuttavat koodia, riippuvuuksia tai git-historiaa. Build-tuotokset (esim. `frontend/dist`) ovat sallittuja.
 
