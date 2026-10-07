@@ -1,6 +1,6 @@
 # Asiakasrekisteri – testauskäytännöt
 
-Versio: 1.2 (päivitetty 2026-10-07: UI-testit luku 5, testitulokset ja yhdistetty raportti luku 6)
+Versio: 1.3 (päivitetty 2026-10-07: kenttäotsikoiden id:t, rivien id-prefiksi, odotus- ja vertailusäännöt luvussa 5.3)
 
 ---
 
@@ -36,6 +36,7 @@ Versio: 1.2 (päivitetty 2026-10-07: UI-testit luku 5, testitulokset ja yhdistet
 | Sukunimi-hakukenttä | `search-last-name` |
 | Syntymävuosi-hakukenttä | `search-birth-year` |
 | Paikkakunta-hakukenttä | `search-city` |
+| Hakukenttien otsikot (label, tekstit "Asiakasnumero", "Etunimi", "Sukunimi", "Syntymävuosi", "Paikkakunta") | `search-customer-number-label`, `search-first-name-label`, `search-last-name-label`, `search-birth-year-label`, `search-city-label` |
 | Hae-painike | `search-button` |
 | Tyhjennä-painike | `search-clear-button` |
 
@@ -71,6 +72,7 @@ Versio: 1.2 (päivitetty 2026-10-07: UI-testit luku 5, testitulokset ja yhdistet
 | Dialogin otsikko | `person-form-title` |
 | Asiakasnumero (vain muokkaus, vain luku) | `form-customer-number` |
 | Kentät | `form-first-name`, `form-last-name`, `form-birth-year`, `form-city` |
+| Kenttien otsikot (label, tekstit "Asiakasnumero", "Etunimi", "Sukunimi", "Syntymävuosi", "Paikkakunta") | `form-customer-number-label` (vain muokkaus), `form-first-name-label`, `form-last-name-label`, `form-birth-year-label`, `form-city-label` |
 | Kenttäkohtaiset virheet | `form-error-first-name`, `form-error-last-name`, `form-error-birth-year`, `form-error-city` |
 | Tallenna | `form-save-button` |
 | Peruuta | `form-cancel-button` |
@@ -142,6 +144,12 @@ Testit ajetaan kehitystietokantaa vasten, eikä erillistä testitietokantaa ole.
 ### 5.3 Testien sisältö
 - Testit johdetaan speksistä (`requirements.md` luvut 3, 5 ja 9), ei sovelluskoodista.
 - **Elementit paikannetaan vain id:llä** luvun 3 mukaisesti (esim. `id=search-button`, `id=person-row-${nro}`). Tekstiin tai CSS-rakenteeseen perustuvia paikantimia ei käytetä. Jos tarvittavalta elementiltä puuttuu id, se on sovellusvirhe tai speksin puute, ja se raportoidaan.
+  - **Poikkeus: toistuvat rivit.** Taulukon rivit saa luetella id-prefiksillä `css=[id^="person-row-"]`, kun rivien määrä tai järjestys tarkistetaan. Asiakasnumerot ovat ajokohtaisia, joten rivejä ei voi luetella muuten. Valitsin perustuu pelkkään id-attribuuttiin.
+- **Näytetyt arvot verrataan tekstinä.** UI näyttää kaiken tekstinä, joten myös numerot (asiakasnumero, syntymävuosi) verrataan merkkijonoina. Arvon tyyppiä ei tarkisteta, vaan riittää, että näytetty teksti on oikea.
+- **Odotukset:** jokainen tarkistus odottaa, kunnes elementti tai arvo on odotetussa tilassa.
+  - Käytä Browser-kirjaston odottavia tarkistuksia (esim. `Get Text ... ==`, `Wait For Elements State`, `Wait For Condition`) riittävällä aikakatkaisulla. Oletusaikakatkaisu asetetaan suite-tasolla vähintään 10 sekuntiin.
+  - Arvoa ei lueta heti toiminnon jälkeen, jos näkymässä voi vielä olla edellisen toiminnon arvo (esim. edellinen asiakasnumero, vanha hakutulos tai sulkeutumassa oleva dialogi). Odota ensin tilan muutos, kuten dialogin sulkeutuminen, arvon vaihtuminen tai hakupyynnön vastaus.
+  - Kiinteitä `Sleep`-viiveitä ei käytetä.
 - UI-tekstit (suomeksi) ja virheilmoitukset (englanniksi) tarkistetaan speksin mukaan sanatarkasti.
 - Jokaisessa testissä on `[Documentation]`-kenttä, jossa on speksiviittaus (esim. `requirements.md 5.4`), sekä tagit:
   - alue: `search`, `table`, `create`, `edit`, `delete`, `validation` tai `errors`

@@ -223,3 +223,6 @@ frontend/dist/
 
 # Robot Framework test results (only the latest run is kept locally)
 test-results/
+
+# Robot Framework Browser log when tests are run without --outputdir
+playwright-log.txt

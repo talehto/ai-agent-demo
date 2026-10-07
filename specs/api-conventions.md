@@ -88,7 +88,7 @@ Vastaus `201 Created`: luotu henkilö (ks. luku 2), mukana generoitu `customer_n
 - Useat parametrit yhdistetään ehdolla **JA**.
 - **Jos yhtään ei-tyhjää parametria ei ole annettu**, vastaus on `200` ja tyhjä lista `[]`.
 - Vastaus palauttaa **kaikki** osumat (enintään 1000). Backend ei sivuta tuloksia. Tulokset järjestetään asiakasnumeron mukaan nousevasti.
-- Jos `birth_year` ei ole kokonaisluku, vastaus on `400`. Hakuparametrille ei tehdä muuta validointia, joten esim. vuosi 1850 palauttaa tyhjän listan.
+- Jos `birth_year` ei ole kokonaisluku, vastaus on `400`. Rivillä on `{"field": "birth_year", "value": "<annettu arvo>", "message": "Birth year must be an integer."}`. Hakuparametrille ei tehdä muuta validointia, joten esim. vuosi 1850 palauttaa tyhjän listan.
 
 Vastaus `200 OK`:
 ```json
@@ -105,6 +105,7 @@ Vastaus `200 OK`:
 - Asiakasnumero ei muutu.
 - Vastaus `200 OK` sisältää päivitetyn henkilön.
 - Jos henkilöä ei löydy, vastaus on `404`. Validointivirhe palauttaa `422`.
+- **Henkilön olemassaolo tarkistetaan ennen rungon validointia.** Jos henkilöä ei löydy, vastaus on `404`, vaikka runko olisi samalla virheellinen. Tämä koskee myös asiakasnumeroa, joka ei ole 8-numeroinen. Jos runko ei ole kelvollista JSON-objektia, vastaus on `400` (luku 5).
 - Viimeisin tallennus voittaa (ei ristiriitojen tunnistusta).
 
 ### 4.4 Henkilön poisto
@@ -135,6 +136,8 @@ Kaikki virheet palautetaan samassa muodossa. Viestit ovat englanniksi.
 ```
 
 - `fields` sisältää **jokaisen** virheellisen kentän tai parametrin, sen **virheellisen arvon** (`value`; `null`, jos arvo puuttui) ja viestin.
+- Merkkijonoarvot palautetaan `value`-kentässä **trimmattuina**. Esimerkiksi pelkistä välilyönneistä koostuva arvo palautetaan muodossa `""`. Muun tyyppiset arvot (luku, totuusarvo, `null`) palautetaan sellaisinaan.
+- Pyynnön runko on aina JSON-objekti. Runko, joka ei ole kelvollista JSONia tai on muu kuin objekti (esim. taulukko `[]`), palauttaa `400` ja viestin `Invalid request body.`
 - Jos virhe ei koske tiettyä kenttää, `fields` on tyhjä lista.
 - Kenttien validointiviestit ovat [requirements.md](requirements.md#31-validointivirheiden-viestit-englanniksi):n luvussa 3.1.
 

@@ -56,8 +56,8 @@ Kaikille tekstikentille:
 
 | Kenttä | Säännöt |
 |---|---|
-| Etunimi, sukunimi | 1–30 merkkiä trimmauksen jälkeen. Sallittuja merkkejä ovat vain kirjaimet (Unicode, esim. a–z, ä, ö, å, é, ñ, ø, ü) ja väliviiva `-`. Arvossa on oltava vähintään yksi kirjain. Välilyönti, heittomerkki, numerot ja muut erikoismerkit eivät kelpaa. |
-| Syntymävuosi | Kokonaisluku väliltä 1900–2100 (rajat mukaan lukien). Desimaaliluku, teksti tai totuusarvo on virheellinen. |
+| Etunimi, sukunimi | Annetaan aina merkkijonona. 1–30 merkkiä trimmauksen jälkeen. Sallittuja merkkejä ovat vain kirjaimet (Unicode, esim. a–z, ä, ö, å, é, ñ, ø, ü) ja väliviiva `-`. Arvossa on oltava vähintään yksi kirjain. Välilyönti, heittomerkki, numerot ja muut erikoismerkit eivät kelpaa. Muu kuin merkkijono (esim. luku `123`) on virheellinen. |
+| Syntymävuosi | Annetaan aina JSON-kokonaislukuna väliltä 1900–2100 (rajat mukaan lukien). Merkkijono (myös `"1978"`), desimaaliluku (myös `1978.0`) ja totuusarvo ovat virheellisiä. Tyhjä merkkijono `""` tulkitaan puuttuvaksi arvoksi. |
 | Paikkakunta | Vapaa teksti, 1–50 merkkiä trimmauksen jälkeen. Kaikki merkit sallitaan, myös numerot ja välilyönnit. |
 
 ### 3.1 Validointivirheiden viestit (englanniksi)
@@ -66,10 +66,10 @@ Kaikille tekstikentille:
 
 | Tilanne | Viesti |
 |---|---|
-| Arvo puuttuu, on tyhjä tai koostuu pelkistä välilyönneistä | `<Field> is required.` |
+| Arvo puuttuu, on `null`, on tyhjä tai koostuu pelkistä välilyönneistä (myös syntymävuosi `""`) | `<Field> is required.` |
 | Nimi on yli 30 merkkiä | `<Field> must be at most 30 characters.` |
-| Nimessä on kiellettyjä merkkejä tai ei yhtään kirjainta | `<Field> may only contain letters and hyphens.` |
-| Syntymävuosi ei ole kokonaisluku tai on välin ulkopuolella | `Birth year must be an integer between 1900 and 2100.` |
+| Nimessä on kiellettyjä merkkejä, ei yhtään kirjainta tai nimi ei ole merkkijono | `<Field> may only contain letters and hyphens.` |
+| Syntymävuosi ei ole kokonaisluku (myös `"1978"` ja `1978.0`) tai on välin ulkopuolella | `Birth year must be an integer between 1900 and 2100.` |
 | Paikkakunta on yli 50 merkkiä | `City must be at most 50 characters.` |
 
 ---
@@ -129,7 +129,8 @@ Haku tehdään backendissä (endpoint: [api-conventions.md](api-conventions.md#4
 - Sarakkeet: Asiakasnumero, Etunimi, Sukunimi, Syntymävuosi, Paikkakunta ja toiminnot (**Muokkaa**, **Poista**).
 - **Suodatus:** jokaisen sarakkeen otsikon alla on suodatinkenttä. Suodatus tehdään selaimessa kaikkiin hakutuloksiin, ei vain näkyvään sivuun. Se on kirjainkoosta riippumaton osittainen osuma ("sisältää"), ja useat suodattimet yhdistetään JA-ehdolla.
 - **Lajittelu:** sarakkeen otsikkoa klikkaamalla lajitellaan nousevaan järjestykseen, uusi klikkaus vaihtaa laskevaan. Aktiivinen sarake ja suunta näytetään (esim. ▲/▼). Tekstit lajitellaan suomalaisen aakkosjärjestyksen mukaan (`localeCompare(..., "fi")`), ja syntymävuosi ja asiakasnumero numeerisesti. Oletusjärjestys on asiakasnumero nousevasti.
-- **Sivutus:** 20 riviä sivulla. Käytössä ovat painikkeet "Edellinen" ja "Seuraava" sekä sivuilmaisin "Sivu X / Y". Näkyvillä on myös tulosten määrä suodatuksen jälkeen, esim. "12 tulosta".
+  - Oletusjärjestys ei ole käyttäjän valitsema lajittelu. **Ensimmäinen klikkaus asiakasnumerosarakkeeseen lajittelee nousevaan järjestykseen**, joten järjestys pysyy nousevana. Vasta seuraava klikkaus vaihtaa laskevaan.
+- **Sivutus:** 20 riviä sivulla. Käytössä ovat painikkeet "Edellinen" ja "Seuraava" sekä sivuilmaisin "Sivu X / Y". Näkyvillä on myös tulosten määrä suodatuksen jälkeen: "1 tulos", muuten "N tulosta" (esim. "0 tulosta", "12 tulosta").
 - Järjestys: ensin suodatus, sitten lajittelu, lopuksi sivutus. Suodattimen tai lajittelun muutos palauttaa ensimmäiselle sivulle.
 
 ### 5.5 Muokkaus
@@ -161,7 +162,7 @@ Kaikki virheilmoitukset ovat englanniksi.
 |---|---|---|
 | Kenttävalidointi (UI tai backendin `422`) | – | Kenttäkohtaisesti kentän alla (luvun 3.1 viestit) |
 | Henkilö poistettu (`404` muokkauksessa tai poistossa) | HTTP 404 | Globaali virhe: backendin `message`. Dialogi suljetaan ja haku ajetaan uudelleen. |
-| Virheellinen haku (`400`) | HTTP 400 | Globaali virhe: backendin `message` ja kentän tiedot |
+| Virheellinen haku (`400`) | HTTP 400 | Globaali virhe: pelkkä backendin `message` (esim. `Invalid search parameter.`) ilman kenttätietoja |
 | Verkkoyhteys katki | `fetch` epäonnistuu ja `navigator.onLine === false` | `No network connection. Check your connection and try again.` |
 | Backend ei vastaa tai on alhaalla | `fetch` epäonnistuu verkon ollessa päällä, tai HTTP 502/503/504 | `The service is currently unavailable. Please try again later.` |
 | Tuntematon virhe | HTTP 500 tai muu odottamaton vastaus | `An unexpected error occurred. Please try again.` |
