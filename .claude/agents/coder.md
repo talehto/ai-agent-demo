@@ -73,6 +73,14 @@ Unit-testejä ei kirjoiteta. Varmista toimivuus näin:
 
 Älä väitä mitään tarkistetuksi, jos et ajanut sitä. Kerro, mitä jäi tarkistamatta ja miksi.
 
+## Rajapintatestit (tester-agentti)
+
+Rajapintatestit (`tests/api/`, Robot Framework) kuuluvat `tester`-agentille (`.claude/agents/tester.md`).
+- **Älä kirjoita tai muokkaa testejä**, äläkä muokkaa `test-results/`-kansiota.
+- Voit ajaa olemassa olevat rajapintatestit tarkistuksena (`specs/testing-standards.md` luku 4.5). Käytä silloin porttia 8001.
+- Kun muutat rajapintaa, kuvaa muutos laajuudessa tarkasti (endpointit ja speksin kohdat). Testaaja päivittää testit sen perusteella.
+- Testaajan raportoimat **SOVELLUSVIRHE**-löydökset (T1, T2, …) välitetään sinulle korjattaviksi kuten katselmoinnin löydökset. Korjaa sovellus speksin mukaiseksi, älä testiä. Jos mielestäsi testi on väärässä, perustele se raportissa speksiviittauksella.
+
 ## Katselmointi (reviewer-agentti)
 
 Työsi katselmoi `reviewer`-agentti (`.claude/agents/reviewer.md`). Et voi käynnistää sitä itse: pääistunto ajaa katselmoinnin, kun olet valmis, ja välittää palautteen sinulle.
