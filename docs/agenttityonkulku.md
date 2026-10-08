@@ -193,7 +193,7 @@ stateDiagram-v2
     Korjaus --> Katselmointi: korjausraportit
     Katselmointi --> Testiajo: APPROVED (koodi- tai testimuutoksia)
     Katselmointi --> Dokumentointi: APPROVED, ei koodi- tai testimuutoksia
-    Katselmointi --> Kysy: 3 kierrosta ilman hyväksyntää\ntai tulkintaerimielisyys
+    Katselmointi --> Kysy: 3 kierrosta ilman hyväksyntää<br/>tai tulkintaerimielisyys
 
     Testiajo --> Dokumentointi: PASSED
     Testiajo --> Luokittelu: FAILED
@@ -208,7 +208,7 @@ stateDiagram-v2
     DokTarkistus --> Commit: hyväksytty
 
     Kysy --> Toteutus: käyttäjän päätös kirjattu speksiin
-    Commit --> [*]: yhteenveto käyttäjälle\n(push vain pyynnöstä)
+    Commit --> [*]: yhteenveto käyttäjälle<br/>(push vain pyynnöstä)
 ```
 
 ## Erilliset työnkulut
