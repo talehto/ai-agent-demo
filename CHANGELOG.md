@@ -2,6 +2,20 @@
 
 Merkinnät on koottu `git log`:sta ensimmäisellä dokumentoinnin ajolla, uusin ylimpänä. Jokaisessa merkinnässä on commit, päivämäärä, muutokset käyttäjän näkökulmasta, speksin kohdat ja testien tulos. Uusi merkintä lisätään vain hyväksytylle ja testatulle tehtävälle.
 
+## 2026-12-08: 65 vuotta täyttäneiden tietoja ei voi muokata
+
+### Lisätty
+- Henkilön tietoja ei voi muokata, jos hän täyttää tai on täyttänyt 65 vuotta (kuluva vuosi - syntymävuosi >= 65). Tulostaulukossa tällaisen henkilön rivi on himmennetty (`data-editable="false"`) eikä rivillä ole Muokkaa-painiketta. Poista-painike toimii normaalisti.
+- Rajapinta estää muokkauksen myös itse: `PUT /api/v1/persons/{customer_number}` palauttaa `403` ja virhekoodin `FORBIDDEN` (`Customer <numero> cannot be edited because the person is 65 years or older.`). Tarkistusjärjestys on 404, 403, 400, 422, joten 65 vuotta täyttäneen päivitys antaa 403 rungosta riippumatta.
+- Uudet moduulit `app/age_rule.py` (kuluva vuosi palvelimen kellosta) ja `frontend/src/ageRule.ts` (kuluva vuosi selaimen kellosta).
+
+### Muutettu
+- Jos käyttöliittymä saa päivityksestä vastauksen 403, se näyttää backendin viestin globaalina virheenä, sulkee dialogin ja ajaa haun uudelleen (kuten 404:ssä).
+- API- ja UI-testien muokattavat testihenkilöt lasketaan kuluvasta vuodesta, jotta testit eivät vanhene vuoden vaihtuessa. Mukana uusi sivutustesti himmennetyille riveille.
+
+Speksit: `requirements.md` 5.4, 5.5.1, 5.8; `api-conventions.md` 3, 4.3, 5; `testing-standards.md` 3.3.
+Katselmointi: APPROVED 2 kierroksen jälkeen. Testit: PASSED 272/272 (API 169, UI 103).
+
 ## 2026-10-07: dokumentaatioagentti ja dokumentointivaihe (`02b7da0`)
 
 ### Lisätty

@@ -196,6 +196,13 @@ td.actions {
   white-space: nowrap;
 }
 
+/* Persons aged 65 or older (requirements.md 5.4). The text stays readable:
+   #57606a on #f6f8fa has a contrast ratio of about 6.0:1. */
+tr.not-editable td {
+  background: #f6f8fa;
+  color: #57606a;
+}
+
 td.actions button + button {
   margin-left: 6px;
 }

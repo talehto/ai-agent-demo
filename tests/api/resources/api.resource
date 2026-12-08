@@ -49,6 +49,10 @@ Initialize Api Suite
     Set Suite Variable    ${CITY}    ${TAG} City
     ${created}=    Create List
     Set Suite Variable    ${CREATED_PERSONS}    ${created}
+    # Ikäsäännön syntymävuodet lasketaan kuluvasta vuodesta, jotta testit eivät vanhene (requirements.md 5.5.1).
+    Set Suite Variable    ${CURRENT_YEAR}    ${{datetime.date.today().year}}
+    # Oletussyntymävuosi (ikä 48, vuonna 2026 = 1978): muokattavat henkilöt pysyvät alle 65-vuotiaina.
+    Set Suite Variable    ${DEFAULT_BIRTH_YEAR}    ${{int($CURRENT_YEAR) - 48}}
 
 Cleanup Api Suite
     [Documentation]    Poistaa kaikki tämän suiten luomat henkilöt, myös jos testit epäonnistuivat.
@@ -88,7 +92,7 @@ Register Created Person
 # ---------------------------------------------------------------------------
 Person Body
     [Documentation]    Palauttaa henkilön pyyntörungon. Oletuksena kelvollinen henkilö ajokohtaisella tunnisteella.
-    [Arguments]    ${first_name}=${TAG}    ${last_name}=${TAG}    ${birth_year}=${1978}    ${city}=${CITY}
+    [Arguments]    ${first_name}=${TAG}    ${last_name}=${TAG}    ${birth_year}=${DEFAULT_BIRTH_YEAR}    ${city}=${CITY}
     &{body}=    Create Dictionary
     ...    first_name=${first_name}
     ...    last_name=${last_name}
@@ -119,7 +123,7 @@ Create Person Request
 
 Create Person
     [Documentation]    Luo henkilön, odottaa 201 ja palauttaa vastausrungon.
-    [Arguments]    ${first_name}=${TAG}    ${last_name}=${TAG}    ${birth_year}=${1978}    ${city}=${CITY}
+    [Arguments]    ${first_name}=${TAG}    ${last_name}=${TAG}    ${birth_year}=${DEFAULT_BIRTH_YEAR}    ${city}=${CITY}
     ${body}=    Person Body    ${first_name}    ${last_name}    ${birth_year}    ${city}
     ${resp}=    Create Person Request    ${body}
     Status Should Be    201    ${resp}
@@ -159,6 +163,19 @@ Get Deleted Customer Number
     ${resp}=    Delete Person Request    ${person}[customer_number]
     Status Should Be    204    ${resp}
     RETURN    ${person}[customer_number]
+
+Birth Year For Age
+    [Documentation]    requirements.md 5.5.1: palauttaa syntymävuoden, jolla ``kuluva vuosi - syntymävuosi = ${age}``.
+    [Arguments]    ${age}
+    RETURN    ${{int($CURRENT_YEAR) - int($age)}}
+
+Create Person Aged
+    [Documentation]    Luo henkilön, jonka ikä ikäsäännön laskutavalla on ${age} (requirements.md 5.5.1),
+    ...    odottaa 201 ja palauttaa vastausrungon.
+    [Arguments]    ${age}    ${first_name}=${TAG}    ${last_name}=${TAG}    ${city}=${CITY}
+    ${year}=    Birth Year For Age    ${age}
+    ${person}=    Create Person    ${first_name}    ${last_name}    ${year}    ${city}
+    RETURN    ${person}
 
 # ---------------------------------------------------------------------------
 # Tarkistukset: henkilöresurssi
@@ -298,6 +315,19 @@ Not Found Error Should Be
     ${fields}=    Error Response Should Be    ${resp}    404    NOT_FOUND
     ...    Customer ${nro} was not found. It may have been deleted by another user.
     Should Be Empty    ${fields}
+
+Forbidden Error Should Be
+    [Documentation]    403 FORBIDDEN, viesti sanatarkasti asiakasnumerolla, fields tyhjä (api-conventions.md 4.3, 5).
+    [Arguments]    ${resp}    ${nro}
+    ${fields}=    Error Response Should Be    ${resp}    403    FORBIDDEN
+    ...    Customer ${nro} cannot be edited because the person is 65 years or older.
+    Should Be Empty    ${fields}
+
+Person Should Be Unchanged
+    [Documentation]    Asiakasnumerohaku palauttaa henkilön täsmälleen alkuperäisin tiedoin.
+    [Arguments]    ${person}
+    ${found}=    Find Person By Number    ${person}[customer_number]
+    Should Be Equal    ${found}    ${person}
 
 Bad Request Body Error Should Be
     [Documentation]    400 BAD_REQUEST "Invalid request body.", fields tyhjä.

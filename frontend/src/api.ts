@@ -34,7 +34,7 @@ export class ApiError extends Error {
 }
 
 // Statuses whose error body message is shown as is (requirements.md 5.8).
-const STATUSES_WITH_BACKEND_MESSAGE = [400, 404, 422]
+const STATUSES_WITH_BACKEND_MESSAGE = [400, 403, 404, 422]
 const UNAVAILABLE_STATUSES = [502, 503, 504]
 
 function isFieldError(value: unknown): value is ApiFieldError {

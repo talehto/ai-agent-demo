@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation       Henkilön poisto käyttöliittymässä: vahvistusdialogi, peruutus, pysyvä poisto ja listan päivittyminen.
-...                 Speksit: requirements.md 5.6, 5.7, 9 (kohdat 6 ja 7); testing-standards.md 2, 3.5.
+...                 Speksit: requirements.md 5.5.1, 5.6, 5.7, 9 (kohdat 6 ja 7); testing-standards.md 2, 3.3, 3.5.
 
 Resource            resources/ui.resource
 
@@ -55,6 +55,27 @@ Confirm Deletes Person Permanently And Refreshes List
     Get Element Count    id=person-row-${remove}[customer_number]    ==    0
     Api Person Should Not Exist    ${remove}[customer_number]
     Api Person Should Be    ${keep}[customer_number]    ${TAG}Jaava    ${TAG}Poisto    1978    ${TAG} Poisto
+
+Person Aged 65 Can Be Deleted
+    [Documentation]    requirements.md 5.4, 5.5.1, 5.6: 65 vuotta täyttäneen (raja-arvo, syntymävuosi kuluvasta vuodesta)
+    ...    himmennetyllä rivillä Poista-painike toimii normaalisti: vahvistus poistaa henkilön, haku ajetaan uudelleen
+    ...    ja muut tulokset säilyvät.
+    [Tags]    positive
+    ${keep}=    Api Create Person Aged    ${30}    ${TAG}Jaava    ${TAG}Seniorit    ${TAG} Seniorit
+    ${senior}=    Api Create Person Aged    ${65}    ${TAG}Seniori    ${TAG}Seniorit    ${TAG} Seniorit
+    ${nro}=    Set Variable    ${senior}[customer_number]
+    Search In Ui    city=${TAG} Seniorit
+    ${both}=    Numbers Of    ${keep}    ${senior}
+    Displayed Rows Should Be    @{both}
+    Row Should Not Be Editable    ${nro}
+    Open Delete Dialog    ${nro}
+    Get Text    id=delete-confirm-text    *=    ${TAG}Seniori
+    Get Text    id=delete-confirm-text    *=    ${nro}
+    Click And Wait For Search Response    id=delete-confirm-button
+    Wait For Elements State    id=delete-confirm-dialog    hidden
+    Displayed Rows Should Be    ${keep}[customer_number]
+    Get Element Count    id=person-row-${nro}    ==    0
+    Api Person Should Not Exist    ${nro}
 
 Deleting Last Search Result Shows No Results
     [Documentation]    requirements.md 5.3, 5.6: kun ainoa hakutulos poistetaan, uudelleen ajettu haku näyttää "Ei hakutuloksia.".

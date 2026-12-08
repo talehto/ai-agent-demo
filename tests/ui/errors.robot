@@ -1,8 +1,13 @@
 *** Settings ***
-Documentation       Virhetilanteet käyttöliittymässä: 404 (poistettu henkilö), 400 (virheellinen haku), verkkokatko,
+Documentation       Virhetilanteet käyttöliittymässä: 404 (poistettu henkilö), 403 (muokkaus estetty, henkilö täyttänyt 65),
+...                 400 (virheellinen haku), verkkokatko,
 ...                 backend alhaalla (yhteysvirhe ja 502/503/504), tuntematon virhe sekä globaalin virheilmoituksen
 ...                 sulkeminen ja lomakedialogin säilyminen virheessä.
-...                 Speksit: requirements.md 5.8, 9 (kohdat 8 ja 9); testing-standards.md 3.2, 5.3.
+...                 Speksit: requirements.md 5.5.1, 5.8, 9 (kohdat 8 ja 9); api-conventions.md 4.3, 5;
+...                 testing-standards.md 3.2, 5.3.
+...
+...                 403 tuotetaan reitityksellä (Mock Api Response PUT 403): oikea backend palauttaa 403 vain 65 vuotta
+...                 täyttäneelle, jonka rivillä ei ole Muokkaa-painiketta.
 ...
 ...                 Verkkokatko tuotetaan Browser-kirjaston offline-tilalla (Set Offline). Backendin alhaalla olo ja
 ...                 502/503/504 tuotetaan reitityksellä (resources/browser_network.js). HTTP 500 on rajattu
@@ -25,7 +30,7 @@ Editing Deleted Person Shows Not Found Error
     ...    "Customer <nro> was not found. It may have been deleted by another user.", dialogi suljetaan ja haku
     ...    ajetaan uudelleen.
     [Tags]    negative
-    ${p}=    Api Create Person    ${TAG}Kadonnut    ${TAG}Muokkaus    1978    ${TAG} Kadonneet
+    ${p}=    Api Create Person    ${TAG}Kadonnut    ${TAG}Muokkaus    ${EDITABLE_YEAR}    ${TAG} Kadonneet
     ${other}=    Api Create Person    ${TAG}Toinen    ${TAG}Muokkaus    1979    ${TAG} Kadonneet
     ${nro}=    Set Variable    ${p}[customer_number]
     Search In Ui    city=${TAG} Kadonneet
@@ -40,6 +45,28 @@ Editing Deleted Person Shows Not Found Error
     Person Form Should Be Closed
     Displayed Rows Should Be    ${other}[customer_number]
     Api Person Should Not Exist    ${nro}
+
+Edit Forbidden Shows Backend Message And Refreshes Search
+    [Documentation]    requirements.md 5.5.1, 5.8; api-conventions.md 4.3, 5: kun päivitys saa vastauksen 403 FORBIDDEN,
+    ...    globaali virhe on sanatarkasti backendin message "Customer <nro> cannot be edited because the person is
+    ...    65 years or older.", dialogi suljetaan ja haku ajetaan uudelleen. Tietoja ei muuteta.
+    [Tags]    negative
+    ${p}=    Api Create Person Aged    ${64}    ${TAG}Estetty    ${TAG}Esto    ${TAG} Estetyt
+    ${other}=    Api Create Person Aged    ${30}    ${TAG}Toinen    ${TAG}Esto    ${TAG} Estetyt
+    ${nro}=    Set Variable    ${p}[customer_number]
+    Search In Ui    city=${TAG} Estetyt
+    ${both}=    Numbers Of    ${p}    ${other}
+    Displayed Rows Should Be    @{both}
+    ${message}=    Forbidden Message    ${nro}
+    ${body}=    Error Body    FORBIDDEN    ${message}
+    Mock Api Response    PUT    403    ${body}
+    Open Edit Dialog    ${nro}
+    Fill Text    id=form-first-name    ${TAG}Muutettu
+    Click And Wait For Search Response    id=form-save-button
+    Global Error Should Be    ${message}
+    Person Form Should Be Closed
+    Displayed Rows Should Be    @{both}
+    Api Person Should Be    ${nro}    ${TAG}Estetty    ${TAG}Esto    ${p}[birth_year]    ${TAG} Estetyt
 
 Deleting Deleted Person Shows Not Found Error
     [Documentation]    requirements.md 5.8, 9 (kohta 8): 404 poistossa -> globaali virhe backendin message,
@@ -162,7 +189,7 @@ Edit Dialog Stays Open With Data When Backend Returns 503
     [Documentation]    requirements.md 5.8: kun muokkauksen tallennus epäonnistuu palvelinvirheeseen (503), dialogi
     ...    pysyy auki, syötetyt tiedot säilyvät eikä muutosta tallenneta.
     [Tags]    negative
-    ${p}=    Api Create Person    ${TAG}Ennallaan    ${TAG}Ennallaan    1978    ${CITY}
+    ${p}=    Api Create Person    ${TAG}Ennallaan    ${TAG}Ennallaan    ${EDITABLE_YEAR}    ${CITY}
     ${nro}=    Set Variable    ${p}[customer_number]
     Search In Ui    customer_number=${nro}
     Mock Api Response    PUT    503    {}
@@ -172,7 +199,7 @@ Edit Dialog Stays Open With Data When Backend Returns 503
     Global Error Should Be    ${MSG_UNAVAILABLE}
     Person Form Should Stay Open
     Form Should Contain    ${TAG}Muuttuisi    ${TAG}Muuttuisi    1999    ${CITY} Muuttuisi
-    Api Person Should Be    ${nro}    ${TAG}Ennallaan    ${TAG}Ennallaan    1978    ${CITY}
+    Api Person Should Be    ${nro}    ${TAG}Ennallaan    ${TAG}Ennallaan    ${EDITABLE_YEAR}    ${CITY}
 
 
 *** Keywords ***

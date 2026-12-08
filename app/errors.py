@@ -48,6 +48,14 @@ def not_found(customer_number: str) -> ApiError:
     )
 
 
+def edit_forbidden(customer_number: str) -> ApiError:
+    return ApiError(
+        403,
+        "FORBIDDEN",
+        f"Customer {customer_number} cannot be edited because the person is 65 years or older.",
+    )
+
+
 def invalid_search_parameter(fields: list[dict[str, Any]]) -> ApiError:
     return ApiError(400, "BAD_REQUEST", "Invalid search parameter.", fields)
 

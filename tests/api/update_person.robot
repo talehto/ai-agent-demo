@@ -1,6 +1,7 @@
 *** Settings ***
-Documentation       PUT /api/v1/persons/{customer_number}: koko tietueen korvaus, validointi ja 404.
-...                 Speksit: api-conventions.md 1, 3, 4.3, 5; requirements.md 2.2, 3, 3.1.
+Documentation       PUT /api/v1/persons/{customer_number}: koko tietueen korvaus, validointi, 404 ja
+...                 65 vuotta täyttäneiden muokkauksen esto (403) tarkistusjärjestyksineen.
+...                 Speksit: api-conventions.md 1, 3, 4.3, 5; requirements.md 2.2, 3, 3.1, 5.5.1.
 
 Resource            resources/api.resource
 
@@ -17,7 +18,7 @@ Test Tags           update
 Update Replaces All Fields And Returns 200
     [Documentation]    api-conventions.md 4.3: vastaus 200 sisältää päivitetyn henkilön; asiakasnumero ei muutu.
     [Tags]    positive
-    ${person}=    Create Person    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${DEFAULT_BIRTH_YEAR}    ${CITY}
     ${nro}=    Set Variable    ${person}[customer_number]
     ${body}=    Person Body    ${TAG}Uusi    ${TAG}-Uusinen    ${1990}    ${CITY} Uusi
     ${resp}=    Update Person Request    ${nro}    ${body}
@@ -73,9 +74,9 @@ Unknown Fields Are Ignored On Update
 Update With Unchanged Values Returns 200
     [Documentation]    api-conventions.md 4.3: koko tietueen korvaus samoilla arvoilla onnistuu.
     [Tags]    positive
-    ${person}=    Create Person    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${DEFAULT_BIRTH_YEAR}    ${CITY}
     ${nro}=    Set Variable    ${person}[customer_number]
-    ${body}=    Person Body    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${body}=    Person Body    ${TAG}    ${TAG}    ${DEFAULT_BIRTH_YEAR}    ${CITY}
     ${resp}=    Update Person Request    ${nro}    ${body}
     Status Should Be    200    ${resp}
     Should Be Equal    ${resp.json()}    ${person}
@@ -85,7 +86,7 @@ Last Update Wins
     [Tags]    positive
     ${person}=    Create Person
     ${nro}=    Set Variable    ${person}[customer_number]
-    ${first}=    Person Body    ${TAG}Eka    ${TAG}    ${1978}    ${CITY}
+    ${first}=    Person Body    ${TAG}Eka    ${TAG}    ${DEFAULT_BIRTH_YEAR}    ${CITY}
     ${second}=    Person Body    ${TAG}Toka    ${TAG}    ${1979}    ${CITY}
     ${resp}=    Update Person Request    ${nro}    ${first}
     Status Should Be    200    ${resp}
@@ -108,7 +109,9 @@ Update Accepts Boundary Values
     Person Should Be    ${resp.json()}    ${name}    ${name}    ${2100}    ${city}    ${nro}
 
 Update Accepts Lower Bound Birth Year
-    [Documentation]    requirements.md 3: syntymävuosi 1900 hyväksytään myös päivityksessä.
+    [Documentation]    requirements.md 3: syntymävuosi 1900 hyväksytään myös päivityksessä. requirements.md 5.5.1,
+    ...    api-conventions.md 4.3: ikäsääntö perustuu tallennettuun syntymävuoteen, joten alle 65-vuotiaan
+    ...    (oletussyntymävuosi, ikä 48) syntymävuoden saa muuttaa arvoon 1900 (200). Seuraava päivitys estetään (403).
     [Tags]    positive
     ${person}=    Create Person
     ${nro}=    Set Variable    ${person}[customer_number]
@@ -116,6 +119,152 @@ Update Accepts Lower Bound Birth Year
     ${resp}=    Update Person Request    ${nro}    ${body}
     Status Should Be    200    ${resp}
     Person Should Be    ${resp.json()}    ${TAG}    ${TAG}    ${1900}    ${CITY}    ${nro}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Forbidden Error Should Be    ${resp}    ${nro}
+
+# ---------------------------------------------------------------------------
+# 65 vuotta täyttäneet (403), requirements.md 5.5.1, api-conventions.md 4.3
+# Syntymävuodet lasketaan kuluvasta vuodesta (Birth Year For Age), joten testit eivät vanhene.
+# ---------------------------------------------------------------------------
+Update Person Aged 65 Returns 403 And Does Not Change Person
+    [Documentation]    api-conventions.md 3, 4.3, 5; requirements.md 5.5.1: raja-arvo, kuluva vuosi - syntymävuosi = 65 ->
+    ...    403 FORBIDDEN "Customer <numero> cannot be edited because the person is 65 years or older.", fields [];
+    ...    tietoja ei muuteta.
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${65}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${young}=    Birth Year For Age    ${30}
+    ${body}=    Person Body    ${TAG}Muutettu    ${TAG}Muutettu    ${young}    ${CITY} Muutettu
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Forbidden Error Should Be    ${resp}    ${nro}
+    Person Should Be Unchanged    ${person}
+
+Update Person Aged Over 65 Returns 403
+    [Documentation]    api-conventions.md 4.3, 5; requirements.md 5.5.1: selvästi yli 65-vuotias (syntymävuosi 1900,
+    ...    sallitun alueen alaraja) -> 403 FORBIDDEN, myös kun runko on sama kuin tallennetut tiedot.
+    [Tags]    negative
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${1900}    ${CITY}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${TAG}    ${TAG}    ${1900}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Forbidden Error Should Be    ${resp}    ${nro}
+    Person Should Be Unchanged    ${person}
+
+Update Person Aged 64 Returns 200
+    [Documentation]    api-conventions.md 4.3; requirements.md 5.5.1: raja toiseen suuntaan, kuluva vuosi - syntymävuosi = 64
+    ...    -> päivitys onnistuu (200) ja tallentuu.
+    [Tags]    positive
+    ${person}=    Create Person Aged    ${64}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${year}=    Birth Year For Age    ${64}
+    ${body}=    Person Body    ${TAG}Nelkytnelja    ${TAG}    ${year}    ${CITY} Uusi
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Person Should Be    ${resp.json()}    ${TAG}Nelkytnelja    ${TAG}    ${year}    ${CITY} Uusi    ${nro}
+    ${found}=    Find Person By Number    ${nro}
+    Person Should Be    ${found}    ${TAG}Nelkytnelja    ${TAG}    ${year}    ${CITY} Uusi    ${nro}
+
+Update Making Person 65 Is Allowed And Next Update Returns 403
+    [Documentation]    requirements.md 5.5.1, api-conventions.md 4.3: sääntö perustuu tallennettuun syntymävuoteen.
+    ...    Alle 65-vuotiaan syntymävuoden voi muuttaa niin, että hän täyttää 65 (200); sen jälkeen seuraava
+    ...    päivitys palauttaa 403 eikä muuta tietoja.
+    [Tags]    positive
+    ${person}=    Create Person Aged    ${40}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${year}=    Birth Year For Age    ${65}
+    ${body}=    Person Body    ${TAG}Seniori    ${TAG}    ${year}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Status Should Be    200    ${resp}
+    Person Should Be    ${resp.json()}    ${TAG}Seniori    ${TAG}    ${year}    ${CITY}    ${nro}
+    ${updated}=    Set Variable    ${resp.json()}
+    ${young}=    Birth Year For Age    ${40}
+    ${body}=    Person Body    ${TAG}Takaisin    ${TAG}    ${young}    ${CITY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Forbidden Error Should Be    ${resp}    ${nro}
+    Person Should Be Unchanged    ${updated}
+
+Update Deleted Person Aged 65 Returns 404
+    [Documentation]    api-conventions.md 4.3 (tarkistusjärjestys 1): olemassaolo tarkistetaan ennen ikäsääntöä;
+    ...    poistettu 65 vuotta täyttänyt henkilö -> 404 NOT_FOUND (ei 403).
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${65}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${resp}=    Delete Person Request    ${nro}
+    Status Should Be    204    ${resp}
+    ${body}=    Person Body
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Not Found Error Should Be    ${resp}    ${nro}
+
+Update Person Aged 65 With Invalid Json Returns 403
+    [Documentation]    api-conventions.md 4.3 (tarkistusjärjestys 2-3): ikäsääntö tarkistetaan ennen rungon jäsennystä;
+    ...    runko {bad ei ole kelvollista JSONia, mutta 65 vuotta täyttäneelle vastaus on 403 (ei 400).
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${65}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${nro}    {bad
+    Forbidden Error Should Be    ${resp}    ${nro}
+    Person Should Be Unchanged    ${person}
+
+Update Person Aged 65 With Array Body Returns 403
+    [Documentation]    api-conventions.md 4.3 (tarkistusjärjestys 2-3): runko [] ei ole JSON-objekti, mutta 65 vuotta
+    ...    täyttäneelle vastaus on 403 (ei 400).
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${65}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${nro}    []
+    Forbidden Error Should Be    ${resp}    ${nro}
+    Person Should Be Unchanged    ${person}
+
+Update Person Aged 65 With Invalid Fields Returns 403
+    [Documentation]    api-conventions.md 4.3 (tarkistusjärjestys 2 ja 4): ikäsääntö tarkistetaan ennen kenttävalidointia;
+    ...    kaikki kentät virheellisiä -> 403 (ei 422).
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${65}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Person Body    ${SPACE}    O'Brien    abc    ${EMPTY}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Forbidden Error Should Be    ${resp}    ${nro}
+    Person Should Be Unchanged    ${person}
+
+Update Person Aged 65 With Empty Object Returns 403
+    [Documentation]    api-conventions.md 4.3 (tarkistusjärjestys 2 ja 4): puuttuvat kentät eivät muuta 403-vastausta.
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${65}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Create Dictionary
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Forbidden Error Should Be    ${resp}    ${nro}
+    Person Should Be Unchanged    ${person}
+
+Update Person Aged 64 With Invalid Json Returns 400
+    [Documentation]    api-conventions.md 4.3 (tarkistusjärjestys 3), 5: alle 65-vuotiaalle (raja 64) kelvoton JSON ->
+    ...    400 BAD_REQUEST "Invalid request body." kuten ennenkin; tietoja ei muuteta.
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${64}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${nro}    {bad
+    Bad Request Body Error Should Be    ${resp}
+    Person Should Be Unchanged    ${person}
+
+Update Person Aged 64 With Array Body Returns 400
+    [Documentation]    api-conventions.md 4.3 (tarkistusjärjestys 3), 5: alle 65-vuotiaalle (raja 64) runko [] -> 400.
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${64}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${resp}=    Send Raw Json Body    PUT    ${PERSONS}/${nro}    []
+    Bad Request Body Error Should Be    ${resp}
+    Person Should Be Unchanged    ${person}
+
+Update Person Aged 64 With Invalid Field Returns 422
+    [Documentation]    api-conventions.md 4.3 (tarkistusjärjestys 4), 5: alle 65-vuotiaalle (raja 64) kenttävalidointi
+    ...    toimii kuten ennenkin -> 422 VALIDATION_ERROR; tietoja ei muuteta.
+    [Tags]    negative
+    ${person}=    Create Person Aged    ${64}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${body}=    Body With Field    birth_year    ${2101}
+    ${resp}=    Update Person Request    ${nro}    ${body}
+    Single Field Validation Error Should Be    ${resp}    birth_year    ${2101}    ${MSG_BY_RANGE}
+    Person Should Be Unchanged    ${person}
 
 # ---------------------------------------------------------------------------
 # 404
@@ -289,7 +438,7 @@ Update With Whitespace Only Birth Year Returns 422 And Does Not Change Person
     ...    tulkitaan puuttuvaksi -> "Birth year is required.", value trimmattuna "". Validointivirhe ei muuta
     ...    tallennettuja tietoja (runko sisältää myös muutetun etunimen).
     [Tags]    negative
-    ${person}=    Create Person    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${DEFAULT_BIRTH_YEAR}    ${CITY}
     ${nro}=    Set Variable    ${person}[customer_number]
     ${body}=    Person Body    ${TAG}Muutettu    ${TAG}    ${SPACE * 3}    ${CITY}
     ${resp}=    Update Person Request    ${nro}    ${body}
@@ -376,7 +525,7 @@ Update With All Fields Invalid Returns Every Field Error
 Failed Update Does Not Change Person
     [Documentation]    api-conventions.md 4.3: validointivirhe (422) ei muuta tallennettuja tietoja.
     [Tags]    negative
-    ${person}=    Create Person    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    ${person}=    Create Person    ${TAG}    ${TAG}    ${DEFAULT_BIRTH_YEAR}    ${CITY}
     ${nro}=    Set Variable    ${person}[customer_number]
     ${body}=    Person Body    ${TAG}Muutettu    ${TAG}    ${1850}    ${CITY}
     ${resp}=    Update Person Request    ${nro}    ${body}

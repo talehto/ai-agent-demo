@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation       Tulostaulukko: sarakkeet, suodatus, lajittelu (suomalainen aakkosjärjestys) ja sivutus (20 riviä).
-...                 Speksit: requirements.md 5.4, 9 (kohta 4); testing-standards.md 3.3.
+...                 Speksit: requirements.md 5.4, 5.5.1, 9 (kohta 4); testing-standards.md 3.3.
 ...
 ...                 Esivalmistelu (testing-standards.md 5.4): Suite Setup luo rajapinnan kautta 25 henkilöä
 ...                 paikkakunnalle ${CITY} (sivutus, suodatus, lajittelu) ja 6 henkilöä sukunimellä
@@ -18,18 +18,21 @@ Test Tags           table
 *** Test Cases ***
 Table Shows Columns And Row Actions
     [Documentation]    requirements.md 5.4: sarakkeet Asiakasnumero, Etunimi, Sukunimi, Syntymävuosi, Paikkakunta
-    ...    ja toiminnot Muokkaa ja Poista.
+    ...    ja toiminnot Muokkaa ja Poista. Muokkaa-painike on vain alle 65-vuotiaan rivillä (requirements.md 5.5.1),
+    ...    joten rivitoiminnot tarkistetaan erikseen luodulla 30-vuotiaalla (syntymävuosi kuluvasta vuodesta).
     [Tags]    positive
-    Search Paged Persons
-    ${p}=    Set Variable    ${PAGED}[0]
-    Row Should Show Person    ${p}[customer_number]    ${p}[first_name]    ${p}[last_name]    ${p}[birth_year]    ${p}[city]
+    ${p}=    Api Create Person Aged    ${30}    ${TAG}Toiminnot    ${TAG}Toiminnot    ${TAG} Toiminnot
+    ${nro}=    Set Variable    ${p}[customer_number]
+    Search In Ui    city=${TAG} Toiminnot
+    Displayed Rows Should Be    ${nro}
+    Row Should Show Person    ${nro}    ${p}[first_name]    ${p}[last_name]    ${p}[birth_year]    ${p}[city]
     Get Text    id=sort-customer-number    *=    Asiakasnumero
     Get Text    id=sort-first-name    *=    Etunimi
     Get Text    id=sort-last-name    *=    Sukunimi
     Get Text    id=sort-birth-year    *=    Syntymävuosi
     Get Text    id=sort-city    *=    Paikkakunta
-    Get Text    id=edit-button-${p}[customer_number]    ==    Muokkaa
-    Get Text    id=delete-button-${p}[customer_number]    ==    Poista
+    Get Text    id=edit-button-${nro}    ==    Muokkaa
+    Get Text    id=delete-button-${nro}    ==    Poista
     FOR    ${column}    IN    customer-number    first-name    last-name    birth-year    city
         Get Element States    id=filter-${column}    contains    visible    editable
     END
@@ -271,8 +274,136 @@ Cities Are Sorted In Finnish Alphabetical Order
     ${desc}=    Evaluate    list(reversed($asc))
     Displayed Rows Should Be    @{desc}
 
+Row Of Person Aged 65 Has No Edit Button
+    [Documentation]    requirements.md 5.4, 5.5.1; testing-standards.md 3.3: 65 vuotta täyttäneen (raja-arvo, kuluva vuosi -
+    ...    syntymävuosi = 65) rivillä data-editable="false" eikä edit-button-{nro}-elementtiä; Poista-painike on
+    ...    olemassa. 64-vuotiaan rivillä data-editable="true" ja Muokkaa-painike.
+    [Tags]    positive
+    ${senior}=    Api Create Person Aged    ${65}    ${TAG}Seniori    ${TAG}Ikaraja    ${TAG} Ikaraja
+    ${junior}=    Api Create Person Aged    ${64}    ${TAG}Juniori    ${TAG}Ikaraja    ${TAG} Ikaraja
+    Search In Ui    city=${TAG} Ikaraja
+    ${both}=    Numbers Of    ${senior}    ${junior}
+    Displayed Rows Should Be    @{both}
+    Row Should Show Person    ${senior}[customer_number]    ${TAG}Seniori    ${TAG}Ikaraja    ${senior}[birth_year]
+    ...    ${TAG} Ikaraja
+    Row Should Not Be Editable    ${senior}[customer_number]
+    Row Should Show Person    ${junior}[customer_number]    ${TAG}Juniori    ${TAG}Ikaraja    ${junior}[birth_year]
+    ...    ${TAG} Ikaraja
+    Row Should Be Editable    ${junior}[customer_number]
+
+Row Of Person Aged Over 65 Has No Edit Button
+    [Documentation]    requirements.md 5.4, 5.5.1; testing-standards.md 3.3: selvästi yli 65-vuotiaan (syntymävuosi 1900)
+    ...    rivillä data-editable="false" eikä Muokkaa-painiketta; Poista-painike on olemassa.
+    [Tags]    positive
+    ${p}=    Api Create Person    ${TAG}Vanhin    ${TAG}Vanhin    1900    ${TAG} Vanhin
+    Search In Ui    city=${TAG} Vanhin
+    Displayed Rows Should Be    ${p}[customer_number]
+    Row Should Not Be Editable    ${p}[customer_number]
+
+Dimmed Rows Do Not Affect Filtering And Sorting
+    [Documentation]    requirements.md 5.4, 5.5.1: himmennys ei vaikuta suodatukseen eikä lajitteluun. Sekarivit
+    ...    (ikä 80, 66, 65, 64 ja 30) lajitellaan syntymävuoden mukaan numeerisesti kumpaankin suuntaan ja
+    ...    suodatetaan etunimellä; jokaisen rivin muokattavuus säilyy oikeana järjestyksen ja suodatuksen jälkeen.
+    [Tags]    positive
+    ${city}=    Set Variable    ${TAG} Sekarivit
+    ${age64}=    Api Create Person Aged    ${64}    ${TAG}Bmuokattava    ${TAG}Seka    ${city}
+    ${age80}=    Api Create Person Aged    ${80}    ${TAG}Ahimmea    ${TAG}Seka    ${city}
+    ${age30}=    Api Create Person Aged    ${30}    ${TAG}Cmuokattava    ${TAG}Seka    ${city}
+    ${age65}=    Api Create Person Aged    ${65}    ${TAG}Dhimmea    ${TAG}Seka    ${city}
+    ${age66}=    Api Create Person Aged    ${66}    ${TAG}Emuokattava    ${TAG}Seka    ${city}
+    ${dimmed}=    Create List    ${age80}    ${age66}    ${age65}
+    ${editable}=    Create List    ${age64}    ${age30}
+    Search In Ui    city=${city}
+    ${all}=    Numbers Of    ${age64}    ${age80}    ${age30}    ${age65}    ${age66}
+    Displayed Rows Should Be    @{all}
+    Results Count Should Be    5
+    Mixed Rows Editability Should Be Correct    ${dimmed}    ${editable}
+    # Syntymävuosi nousevasti: vanhin ensin (himmennetyt ja muokattavat lajitellaan samalla säännöllä).
+    Click Sort    birth-year
+    Displayed Rows Should Be    ${age80}[customer_number]    ${age66}[customer_number]    ${age65}[customer_number]
+    ...    ${age64}[customer_number]    ${age30}[customer_number]
+    Mixed Rows Editability Should Be Correct    ${dimmed}    ${editable}
+    Click Sort    birth-year
+    Displayed Rows Should Be    ${age30}[customer_number]    ${age64}[customer_number]    ${age65}[customer_number]
+    ...    ${age66}[customer_number]    ${age80}[customer_number]
+    Mixed Rows Editability Should Be Correct    ${dimmed}    ${editable}
+    # Etunimen mukaan nousevasti: A (80), B (64), C (30), D (65), E (66) vuorottelevat himmennettyjen kanssa.
+    Click Sort    first-name
+    Displayed Rows Should Be    ${age80}[customer_number]    ${age64}[customer_number]    ${age30}[customer_number]
+    ...    ${age65}[customer_number]    ${age66}[customer_number]
+    # Suodatus "muokattava" osuu sekä muokattaviin (B, C) että himmennettyyn (E, ikä 66).
+    Set Filter    first-name    MUOKATTAVA
+    Displayed Rows Should Be    ${age64}[customer_number]    ${age30}[customer_number]    ${age66}[customer_number]
+    Results Count Should Be    3
+    Row Should Not Be Editable    ${age66}[customer_number]
+    Row Should Be Editable    ${age64}[customer_number]
+    Row Should Be Editable    ${age30}[customer_number]
+    # Suodatus "himmea" osuu vain himmennettyihin.
+    Set Filter    first-name    himmea
+    Displayed Rows Should Be    ${age80}[customer_number]    ${age65}[customer_number]
+    Results Count Should Be    2
+    Row Should Not Be Editable    ${age80}[customer_number]
+    Row Should Not Be Editable    ${age65}[customer_number]
+
+Dimmed Rows Do Not Affect Pagination
+    [Documentation]    requirements.md 5.4, 5.5.1; testing-standards.md 3.3: himmennys ei vaikuta sivutukseen. 22 henkilöä,
+    ...    joista parillisilla indekseillä alle 65-vuotiaat (ikä 30-50) ja parittomilla 65 vuotta täyttäneet (ikä 66-86),
+    ...    syntymävuodet kuluvasta vuodesta. Sivulla 1 on 20 riviä ja sivulla 2 loput 2; jokaisen rivin
+    ...    data-editable ja Muokkaa-painike ovat oikein kummallakin sivulla.
+    [Tags]    positive
+    ${city}=    Set Variable    ${TAG} Ikasivut
+    ${persons}=    Create List
+    ${dimmed}=    Create List
+    ${editable}=    Create List
+    FOR    ${i}    IN RANGE    22
+        IF    ${i} % 2 == 0
+            ${p}=    Api Create Person Aged    ${{30 + $i}}    ${TAG}Sivu    ${TAG}Muokattava    ${city}
+            Append To List    ${editable}    ${p}
+        ELSE
+            ${p}=    Api Create Person Aged    ${{65 + $i}}    ${TAG}Sivu    ${TAG}Himmea    ${city}
+            Append To List    ${dimmed}    ${p}
+        END
+        Append To List    ${persons}    ${p}
+    END
+    ${numbers}=    Numbers Of    @{persons}
+    Search In Ui    city=${city}
+    Results Count Should Be    22
+    Page Info Should Be    1    2
+    ${first_page}=    Get Slice From List    ${numbers}    0    20
+    Displayed Rows Should Be    @{first_page}
+    Get Element Count    css=[id^="person-row-"]    ==    20
+    Page Rows Editability Should Be Correct    ${first_page}    ${dimmed}
+    Click    id=page-next-button
+    Page Info Should Be    2    2
+    ${second_page}=    Get Slice From List    ${numbers}    20
+    Displayed Rows Should Be    @{second_page}
+    Page Rows Editability Should Be Correct    ${second_page}    ${dimmed}
+    Results Count Should Be    22
+
 
 *** Keywords ***
+Page Rows Editability Should Be Correct
+    [Documentation]    Sivun rivit, joiden henkilö on listassa ${dimmed}, eivät ole muokattavia; muut ovat.
+    [Arguments]    ${page_numbers}    ${dimmed}
+    ${dimmed_numbers}=    Evaluate    [p['customer_number'] for p in $dimmed]
+    FOR    ${nro}    IN    @{page_numbers}
+        IF    $nro in $dimmed_numbers
+            Row Should Not Be Editable    ${nro}
+        ELSE
+            Row Should Be Editable    ${nro}
+        END
+    END
+
+Mixed Rows Editability Should Be Correct
+    [Documentation]    Himmennettyjen rivien muokattavuus on "false" ja muiden "true" (requirements.md 5.5.1).
+    [Arguments]    ${dimmed}    ${editable}
+    FOR    ${p}    IN    @{dimmed}
+        Row Should Not Be Editable    ${p}[customer_number]
+    END
+    FOR    ${p}    IN    @{editable}
+        Row Should Be Editable    ${p}[customer_number]
+    END
+
 Initialize Table Suite
     Initialize Ui Suite
     ${combos}=    Evaluate    [a + b for a in 'abcde' for b in 'abcde']

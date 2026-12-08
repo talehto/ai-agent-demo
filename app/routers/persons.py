@@ -8,8 +8,15 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.age_rule import get_current_year, is_aged_65_or_older
 from app.database import get_db
-from app.errors import field_error, invalid_request_body, invalid_search_parameter, not_found
+from app.errors import (
+    edit_forbidden,
+    field_error,
+    invalid_request_body,
+    invalid_search_parameter,
+    not_found,
+)
 from app.models import Person
 from app.schemas import BIRTH_YEAR_MAX, BIRTH_YEAR_MIN, PersonIn, PersonOut
 
@@ -161,10 +168,14 @@ def replace_person(
     customer_number: str,
     body: Any = Depends(_raw_json_body),
     db: Session = Depends(get_db),
+    current_year: int = Depends(get_current_year),
 ):
-    # The person must exist before the body is validated (api-conventions.md 4.3):
-    # a missing person gives 404 even if the body is invalid.
+    # Check order (api-conventions.md 4.3): 404 (existence), 403 (age rule),
+    # 400 (body) and 422 (fields). A missing person gives 404 and a person aged
+    # 65 or older gives 403 even if the body is invalid.
     person = _get_person(db, customer_number)
+    if is_aged_65_or_older(person.birth_year, current_year):
+        raise edit_forbidden(customer_number)
     payload = _validate_person_body(body)
     for field, value in payload.model_dump().items():
         setattr(person, field, value)

@@ -2,18 +2,18 @@
 
 Matriisi kertoo, mitkä testit kattavat minkä speksin kohdan ja mikä niiden tila on uusimmassa testiajossa.
 
-**Testiajo, johon tilat perustuvat:** `test-results/{api,ui,combined}/output.xml`, ajettu 2026-10-07 klo 13:40-13:44 (API 13:40:15-13:40:20, UI 13:40:26-13:44:18). Ajon `summary.txt` kirjaa commitiksi `ac4a42a` ja työhakemiston commitoimattomat muutokset. Nämä muutokset ovat nyt commitissa `87b7ca6`, joten testattu koodi vastaa tilaa `87b7ca6`. Tulos: API 154/154, UI 95/95, yhteensä 249/249 läpi, 0 hylättyä.
+**Testiajo, johon tilat perustuvat:** `test-results/{api,ui,combined}/output.xml`, ajettu 2026-12-08 klo 13:17-13:22 (API 13:17:10-13:17:17, UI 13:17:20-13:22:07). Ajon `summary.txt` kirjaa commitiksi `3dbdd13` ja työhakemiston commitoimattomat muutokset: ne ovat tehtävän "65 vuotta täyttäneiden tietoja ei voi muokata" koodi (`app/age_rule.py`, `frontend/src/ageRule.ts` ym.) ja testit, joita ei ollut vielä commitoitu ajon aikaan. Testattu koodi on siis tämän tehtävän commit, ei `3dbdd13` sellaisenaan. Tulos: API 169/169, UI 103/103, yhteensä 272/272 läpi, 0 hylättyä.
 
 **Miten matriisi on muodostettu:** koneellisesti. Skripti luki kaikkien `.robot`-tiedostojen testit (`tests/api/`, `tests/ui/`), poimi kunkin testin `[Documentation]`-kentän speksiviittaukset (esim. `requirements.md 5.4`) ja tagit, ja haki testin tilan `output.xml`:stä. Matriisi on vain niin tarkka kuin testien viittaukset: kohta näkyy katettuna vain, jos jokin testi viittaa siihen nimenomaisesti. Skripti ei ole repossa.
 
-Sarakkeiden arvo `12/14 (tiedosto n, ...)` tarkoittaa läpi menneitä testejä ja kaikkia testejä, sekä niiden jakautumista `.robot`-tiedostoihin. Yksi testi voi viitata useaan kohtaan, joten rivien summa on suurempi kuin testien kokonaismäärä (249).
+Sarakkeiden arvo `12/14 (tiedosto n, ...)` tarkoittaa läpi menneitä testejä ja kaikkia testejä, sekä niiden jakautumista `.robot`-tiedostoihin. Yksi testi voi viitata useaan kohtaan, joten rivien summa on suurempi kuin testien kokonaismäärä (272).
 
 ## Yhteenveto
 
 | | API | UI | Yhteensä |
 |---|---|---|---|
-| Testejä | 154 | 95 | 249 |
-| Läpi | 154 | 95 | 249 |
+| Testejä | 169 | 103 | 272 |
+| Läpi | 169 | 103 | 272 |
 | Hylätty | 0 | 0 | 0 |
 
 ## Tietoisesti testaamatta jätetyt kohdat
@@ -24,7 +24,7 @@ Sarakkeiden arvo `12/14 (tiedosto n, ...)` tarkoittaa läpi menneitä testejä j
 | Henkilötietojen pitäminen poissa lokeista (`requirements.md` 6, `api-conventions.md` 1) | Lokien sisältöä ei voi testata rajapinnan kautta (`testing-standards.md` 4.3). Toteutus (`hide_parameters`, uvicornin pääsylokin suodatin) on katselmoitu, ei testattu. |
 | Ei kirjautumista, ei rooleja, ei audit-lokia, tietoturvariski (`requirements.md` 6) | Ominaisuuden puute, ei testattavaa toimintoa. Riski on kirjattu README:hen. |
 | Näkymän rakenne (`requirements.md` 5.1) ja ei-toiminnalliset vaatimukset (`requirements.md` 7) | Ei omia testejä. Rakenne tulee katetuksi epäsuorasti, koska kaikki UI-testit käyttävät näkymän elementtejä. Vite-proxy on käytössä kaikissa UI-testeissä. |
-| Elementtien id:t `testing-standards.md` 3.2, 3.3 ja 3.5, sekä hyväksymiskriteeri 10 | Testikohtaisissa viittauksissa ei ole näitä kohtia, mutta suitejen dokumentaatio viittaa niihin: 3.2 (`create_person.robot`, `errors.robot`, `search.robot`), 3.3 (`results_table.robot`, `search.robot`), 3.5 (`delete_person.robot`). Tila: suitetason viittaus, epäsuora kattavuus. Kaikki UI-testit paikantavat elementit pelkällä id:llä (`testing-standards.md` 5.3), joten id:iden puuttuminen epäonnistuisi testeissä. Kattavuus on siis epäsuora. |
+| Elementtien id:t `testing-standards.md` 3.2 ja 3.5, sekä hyväksymiskriteeri 10 | Testikohtaisissa viittauksissa ei ole näitä kohtia, mutta suitejen dokumentaatio viittaa niihin: 3.2 (`create_person.robot`, `errors.robot`, `search.robot`), 3.5 (`delete_person.robot`). Tila: suitetason viittaus, epäsuora kattavuus. Kohta 3.3 (tulostaulukko, mukana `data-editable` ja Muokkaa-painikkeen puuttuminen) on nyt katettu myös testikohtaisesti. Kaikki UI-testit paikantavat elementit pelkällä id:llä (`testing-standards.md` 5.3), joten id:iden puuttuminen epäonnistuisi testeissä. Kattavuus on siis epäsuora. |
 | `testing-standards.md` 4.3 | Testien omia sisältösääntöjä (tagit, dokumentaatio), ei sovelluksen toiminnallisuutta. Ei testattava. |
 | Samanaikaisten muutosten ristiriidat, reaaliaikainen päivitys, audit-loki, backend-sivutus, osittainen haku, WCAG, monikielisyys (`requirements.md` 8) | Rajattu pois sovelluksesta, joten ei testejä. |
 
@@ -38,12 +38,12 @@ Kohdat on lueteltu vain, jos speksissä on testattava sisältö. Rivin tila `EI 
 |---|---|---|---|---|
 | 1 | Yleiset käytännöt | 7/7 (create_person.robot 3, search_persons.robot 1, update_person.robot 3) | – | PASS |
 | 2 | Henkilöresurssi | 3/3 (create_person.robot 2, search_persons.robot 1) | – | PASS |
-| 3 | Statuskoodit | 19/19 (create_person.robot 2, delete_person.robot 5, errors.robot 3, search_persons.robot 3, update_person.robot 6) | 1/1 (errors.robot 1) | PASS |
-| 4.1 | Henkilön lisäys (POST) | 8/8 (create_person.robot 8) | – | PASS |
-| 4.2 | Henkilöiden haku (GET) | 29/29 (create_person.robot 1, errors.robot 1, search_persons.robot 27) | 1/1 (errors.robot 1) | PASS |
-| 4.3 | Henkilön päivitys (PUT) | 36/36 (delete_person.robot 1, update_person.robot 35) | – | PASS |
-| 4.4 | Henkilön poisto (DELETE) | 5/5 (delete_person.robot 5) | – | PASS |
-| 5 | Virhevastaukset | 59/59 (create_person.robot 26, delete_person.robot 4, errors.robot 7, search_persons.robot 4, update_person.robot 18) | 1/1 (errors.robot 1) | PASS |
+| 3 | Statuskoodit | 20/20 (create_person.robot 2, delete_person.robot 5, errors.robot 3, search_persons.robot 3, update_person.robot 7) | 1/1 (errors.robot 1) | PASS |
+| 4.1 | Henkilön lisäys (POST) | 9/9 (create_person.robot 9) | – | PASS |
+| 4.2 | Henkilöiden haku (GET) | 30/30 (create_person.robot 2, errors.robot 1, search_persons.robot 27) | 1/1 (errors.robot 1) | PASS |
+| 4.3 | Henkilön päivitys (PUT) | 49/49 (delete_person.robot 1, update_person.robot 48) | 1/1 (errors.robot 1) | PASS |
+| 4.4 | Henkilön poisto (DELETE) | 7/7 (delete_person.robot 7) | – | PASS |
+| 5 | Virhevastaukset | 61/61 (create_person.robot 26, delete_person.robot 4, errors.robot 7, search_persons.robot 4, update_person.robot 20) | 2/2 (errors.robot 2) | PASS |
 
 ### requirements.md
 
@@ -59,11 +59,12 @@ Kohdat on lueteltu vain, jos speksissä on testattava sisältö. Rivin tila `EI 
 | 5.1 | Näkymän rakenne | – | – | EI TESTEJÄ |
 | 5.2 | Henkilön lisäys | – | 14/14 (create_person.robot 7, search.robot 2, validation.robot 5) | PASS |
 | 5.3 | Haku (UI) | – | 12/12 (create_person.robot 1, delete_person.robot 1, search.robot 10) | PASS |
-| 5.4 | Tulostaulukko | – | 19/19 (results_table.robot 18, search.robot 1) | PASS |
-| 5.5 | Muokkaus | – | 10/10 (create_person.robot 1, edit_person.robot 8, validation.robot 1) | PASS |
-| 5.6 | Poisto | – | 4/4 (delete_person.robot 4) | PASS |
+| 5.4 | Tulostaulukko | – | 24/24 (delete_person.robot 1, results_table.robot 22, search.robot 1) | PASS |
+| 5.5 | Muokkaus | – | 11/11 (create_person.robot 1, edit_person.robot 9, validation.robot 1) | PASS |
+| 5.5.1 | 65 vuotta täyttäneiden tietoja ei voi muokata | 8/8 (create_person.robot 1, delete_person.robot 2, update_person.robot 5) | 9/9 (delete_person.robot 1, edit_person.robot 2, errors.robot 1, results_table.robot 5) | PASS |
+| 5.6 | Poisto | – | 5/5 (delete_person.robot 5) | PASS |
 | 5.7 | Listan päivittyminen | – | 8/8 (create_person.robot 3, delete_person.robot 3, edit_person.robot 2) | PASS |
-| 5.8 | Virhetilanteet | – | 16/16 (errors.robot 14, validation.robot 2) | PASS |
+| 5.8 | Virhetilanteet | – | 17/17 (errors.robot 15, validation.robot 2) | PASS |
 | 6 | Tietoturva | – | – | EI TESTEJÄ |
 | 7 | Ei-toiminnalliset vaatimukset | – | – | EI TESTEJÄ |
 
@@ -74,7 +75,7 @@ Kohdat on lueteltu vain, jos speksissä on testattava sisältö. Rivin tila `EI 
 | 2 | Id-käytännöt | – | 1/1 (validation.robot 1) | PASS |
 | 3.1 | Id:t: haku | – | 1/1 (search.robot 1) | PASS |
 | 3.2 | Id:t: viestit | – | – | EI TESTEJÄ |
-| 3.3 | Id:t: tulostaulukko | – | – | EI TESTEJÄ |
+| 3.3 | Id:t: tulostaulukko | – | 3/3 (results_table.robot 3) | PASS |
 | 3.4 | Id:t: lisäys- ja muokkausdialogi | – | 2/2 (create_person.robot 1, edit_person.robot 1) | PASS |
 | 3.5 | Id:t: poiston vahvistus | – | – | EI TESTEJÄ |
 | 4.3 | API-testien sisältö | – | – | EI TESTEJÄ |
@@ -119,6 +120,7 @@ Kriteerit on luettu testien `[Documentation]`-kentän maininnoista ("kohta N", "
 | Name Length Is Checked After Trimming | req 3 | create, positive | PASS |
 | Names With Unicode Letters And Hyphens Are Accepted | req 3 | create, positive | PASS |
 | Birth Year Lower Bound 1900 Is Accepted | req 3 | create, positive | PASS |
+| Person Aged 65 Can Be Created And Found | api 4.1, api 4.2, req 5.5.1 | create, positive, search | PASS |
 | Birth Year Upper Bound 2100 Is Accepted | req 3 | create, positive | PASS |
 | City With 50 Characters Is Accepted | req 3 | create, positive | PASS |
 | City With 1 Character Is Accepted | req 3 | create, positive | PASS |
@@ -179,6 +181,8 @@ Kriteerit on luettu testien `[Documentation]`-kentän maininnoista ("kohta N", "
 | Delete Existing Person Returns 204 Without Body | api 3, api 4.4 | delete, positive | PASS |
 | Deleted Person Is Removed Permanently | api 4.4 | delete, positive | PASS |
 | Delete Does Not Affect Other Persons | api 4.4 | delete, positive | PASS |
+| Delete Person Aged 65 Returns 204 | api 4.4, req 5.5.1 | delete, positive | PASS |
+| Delete Person Aged Over 65 Returns 204 | api 4.4, req 5.5.1 | delete, positive | PASS |
 | Deleted Customer Number Is Not Reused | req 2.2 | delete, positive | PASS |
 | Delete Already Deleted Person Returns 404 | api 3, api 4.4, api 5 | delete, negative | PASS |
 | Update After Delete Returns 404 | api 4.3, api 4.4 | delete, negative | PASS |
@@ -247,7 +251,19 @@ Kriteerit on luettu testien `[Documentation]`-kentän maininnoista ("kohta N", "
 | Update With Unchanged Values Returns 200 | api 4.3 | positive, update | PASS |
 | Last Update Wins | api 3, api 4.3 | positive, update | PASS |
 | Update Accepts Boundary Values | api 4.3, req 3 | positive, update | PASS |
-| Update Accepts Lower Bound Birth Year | req 3 | positive, update | PASS |
+| Update Accepts Lower Bound Birth Year | api 4.3, req 3, req 5.5.1 | positive, update | PASS |
+| Update Person Aged 65 Returns 403 And Does Not Change Person | api 3, api 4.3, api 5, req 5.5.1 | negative, update | PASS |
+| Update Person Aged Over 65 Returns 403 | api 4.3, api 5, req 5.5.1 | negative, update | PASS |
+| Update Person Aged 64 Returns 200 | api 4.3, req 5.5.1 | positive, update | PASS |
+| Update Making Person 65 Is Allowed And Next Update Returns 403 | api 4.3, req 5.5.1 | positive, update | PASS |
+| Update Deleted Person Aged 65 Returns 404 | api 4.3 | negative, update | PASS |
+| Update Person Aged 65 With Invalid Json Returns 403 | api 4.3 | negative, update | PASS |
+| Update Person Aged 65 With Array Body Returns 403 | api 4.3 | negative, update | PASS |
+| Update Person Aged 65 With Invalid Fields Returns 403 | api 4.3 | negative, update | PASS |
+| Update Person Aged 65 With Empty Object Returns 403 | api 4.3 | negative, update | PASS |
+| Update Person Aged 64 With Invalid Json Returns 400 | api 4.3 | negative, update | PASS |
+| Update Person Aged 64 With Array Body Returns 400 | api 4.3 | negative, update | PASS |
+| Update Person Aged 64 With Invalid Field Returns 422 | api 4.3 | negative, update | PASS |
 | Update Deleted Person Returns 404 | api 3, api 4.3, api 5 | negative, update | PASS |
 | Update With 7 Digit Customer Number Returns 404 | api 3, api 5 | negative, update | PASS |
 | Update With 9 Digit Customer Number Returns 404 | api 3, api 5 | negative, update | PASS |
@@ -307,6 +323,7 @@ Kriteerit on luettu testien `[Documentation]`-kentän maininnoista ("kohta N", "
 | Delete Button Opens Confirmation Dialog | req 5.6, req 9 | delete, positive | PASS |
 | Cancel Keeps Person | req 5.6 | delete, negative | PASS |
 | Confirm Deletes Person Permanently And Refreshes List | req 5.6, req 5.7, req 9 | delete, positive | PASS |
+| Person Aged 65 Can Be Deleted | req 5.4, req 5.5.1, req 5.6 | delete, positive | PASS |
 | Deleting Last Search Result Shows No Results | req 5.3, req 5.6 | delete, positive | PASS |
 | Deleting Only Row Of Last Page Moves To Last Existing Page | req 5.7 | delete, positive | PASS |
 | Filters And Sort Are Kept After Delete | req 5.7 | delete, positive | PASS |
@@ -316,6 +333,8 @@ Kriteerit on luettu testien `[Documentation]`-kentän maininnoista ("kohta N", "
 | Testi | Speksiviittaukset | Tagit | Tila |
 |---|---|---|---|
 | Edit Dialog Is Prefilled And Customer Number Is Read Only | req 5.5, ts 3.4 | edit, positive | PASS |
+| Person Aged 64 Can Be Edited | req 5.5, req 5.5.1 | edit, positive | PASS |
+| Person Edited To Age 65 Is No Longer Editable | req 5.5.1 | edit, positive | PASS |
 | Edit Replaces All Four Fields | req 5.5, req 9 | edit, positive | PASS |
 | Edited Values Are Trimmed | req 3, req 5.5 | edit, positive | PASS |
 | Cancel Closes Edit Dialog Without Saving | req 5.5 | edit, negative | PASS |
@@ -330,6 +349,7 @@ Kriteerit on luettu testien `[Documentation]`-kentän maininnoista ("kohta N", "
 | Testi | Speksiviittaukset | Tagit | Tila |
 |---|---|---|---|
 | Editing Deleted Person Shows Not Found Error | req 5.8, req 9 | errors, negative | PASS |
+| Edit Forbidden Shows Backend Message And Refreshes Search | api 4.3, api 5, req 5.5.1, req 5.8 | errors, negative | PASS |
 | Deleting Deleted Person Shows Not Found Error | req 5.8, req 9 | errors, negative | PASS |
 | Invalid Search Parameter Shows Bad Request Error | api 4.2, api 5, req 5.8 | errors, negative | PASS |
 | Network Down Shows No Network Connection Error On Search | req 5.8, req 9 | errors, negative | PASS |
@@ -348,7 +368,7 @@ Kriteerit on luettu testien `[Documentation]`-kentän maininnoista ("kohta N", "
 
 | Testi | Speksiviittaukset | Tagit | Tila |
 |---|---|---|---|
-| Table Shows Columns And Row Actions | req 5.4 | positive, table | PASS |
+| Table Shows Columns And Row Actions | req 5.4, req 5.5.1 | positive, table | PASS |
 | Default Order Is Customer Number Ascending | req 5.4 | positive, table | PASS |
 | Pagination Shows 20 Rows Per Page | req 5.4, req 9 | positive, table | PASS |
 | Next And Previous Buttons Change Page | req 5.4 | positive, table | PASS |
@@ -366,6 +386,10 @@ Kriteerit on luettu testien `[Documentation]`-kentän maininnoista ("kohta N", "
 | Filter Then Sort Then Paginate | req 5.4 | positive, table | PASS |
 | First Names Are Sorted In Finnish Alphabetical Order | req 5.4 | positive, table | PASS |
 | Cities Are Sorted In Finnish Alphabetical Order | req 5.4 | positive, table | PASS |
+| Row Of Person Aged 65 Has No Edit Button | req 5.4, req 5.5.1, ts 3.3 | positive, table | PASS |
+| Row Of Person Aged Over 65 Has No Edit Button | req 5.4, req 5.5.1, ts 3.3 | positive, table | PASS |
+| Dimmed Rows Do Not Affect Filtering And Sorting | req 5.4, req 5.5.1 | positive, table | PASS |
+| Dimmed Rows Do Not Affect Pagination | req 5.4, req 5.5.1, ts 3.3 | positive, table | PASS |
 
 **search.robot**
 

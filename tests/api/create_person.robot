@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation       POST /api/v1/persons: henkilön lisäys, asiakasnumeron generointi ja kenttävalidointi.
-...                 Speksit: api-conventions.md 1, 2, 4.1, 5; requirements.md 2, 3, 3.1.
+...                 Speksit: api-conventions.md 1, 2, 4.1, 5; requirements.md 2, 3, 3.1, 5.5.1.
 
 Resource            resources/api.resource
 
@@ -75,7 +75,7 @@ Unknown Fields Are Ignored On Create
     Set To Dictionary    ${body}    nickname=Masa    extra=${123}
     ${resp}=    Create Person Request    ${body}
     Status Should Be    201    ${resp}
-    Person Should Be    ${resp.json()}    ${TAG}    ${TAG}    ${1978}    ${CITY}
+    Person Should Be    ${resp.json()}    ${TAG}    ${TAG}    ${DEFAULT_BIRTH_YEAR}    ${CITY}
 
 Names With 30 Characters Are Accepted
     [Documentation]    requirements.md 3: nimi 1-30 merkkiä; yläraja 30 hyväksytään.
@@ -108,6 +108,21 @@ Birth Year Lower Bound 1900 Is Accepted
     [Tags]    positive
     ${person}=    Create Person    ${TAG}    ${TAG}    ${1900}    ${CITY}
     Person Should Be    ${person}    ${TAG}    ${TAG}    ${1900}    ${CITY}
+
+Person Aged 65 Can Be Created And Found
+    [Documentation]    requirements.md 5.5.1; api-conventions.md 4.1, 4.2: lisäys ja haku toimivat 65 vuotta täyttäneellä
+    ...    (raja-arvo, kuluva vuosi - syntymävuosi = 65) kuten muillakin: 201 ja haku palauttaa henkilön.
+    ...    Haku rajataan ajokohtaisella tunnisteella.
+    [Tags]    positive    search
+    ${year}=    Birth Year For Age    ${65}
+    ${body}=    Person Body    ${TAG}Seniori    ${TAG}Seniori    ${year}    ${CITY}
+    ${resp}=    Create Person Request    ${body}
+    Status Should Be    201    ${resp}
+    Person Should Be    ${resp.json()}    ${TAG}Seniori    ${TAG}Seniori    ${year}    ${CITY}
+    ${nro}=    Set Variable    ${resp.json()}[customer_number]
+    ${resp}=    Search Persons    last_name=${TAG}Seniori    birth_year=${year}
+    Search Result Numbers Should Be    ${resp}    ${nro}
+    Person Should Be    ${resp.json()}[0]    ${TAG}Seniori    ${TAG}Seniori    ${year}    ${CITY}    ${nro}
 
 Birth Year Upper Bound 2100 Is Accepted
     [Documentation]    requirements.md 3: syntymävuosi 1900-2100 rajat mukaan lukien.

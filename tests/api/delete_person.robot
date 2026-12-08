@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation       DELETE /api/v1/persons/{customer_number}: pysyvä poisto, 404 ja asiakasnumeron ei-uudelleenkäyttö.
-...                 Speksit: api-conventions.md 3, 4.4, 5; requirements.md 2.2.
+...                 Speksit: api-conventions.md 3, 4.4, 5; requirements.md 2.2, 5.5.1.
 
 Resource            resources/api.resource
 
@@ -39,6 +39,26 @@ Delete Does Not Affect Other Persons
     Status Should Be    204    ${resp}
     ${resp}=    Search Persons    first_name=${TAG}Jaava
     Search Result Numbers Should Be    ${resp}    ${keep}[customer_number]
+
+Delete Person Aged 65 Returns 204
+    [Documentation]    requirements.md 5.5.1; api-conventions.md 4.4: poisto toimii 65 vuotta täyttäneellä kuten muillakin
+    ...    (raja-arvo, kuluva vuosi - syntymävuosi = 65) -> 204 ilman runkoa, ja henkilö poistuu.
+    [Tags]    positive
+    ${person}=    Create Person Aged    ${65}    ${TAG}Seniori
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${resp}=    Delete Person Request    ${nro}
+    Status Should Be    204    ${resp}
+    Should Be Empty    ${resp.content}
+    Person Should Not Exist    ${nro}
+
+Delete Person Aged Over 65 Returns 204
+    [Documentation]    requirements.md 5.5.1; api-conventions.md 4.4: selvästi yli 65-vuotiaan (syntymävuosi 1900) poisto -> 204.
+    [Tags]    positive
+    ${person}=    Create Person    ${TAG}Vanhin    ${TAG}    ${1900}    ${CITY}
+    ${nro}=    Set Variable    ${person}[customer_number]
+    ${resp}=    Delete Person Request    ${nro}
+    Status Should Be    204    ${resp}
+    Person Should Not Exist    ${nro}
 
 Deleted Customer Number Is Not Reused
     [Documentation]    requirements.md 2.2: poistetun henkilön numeroa ei käytetä uudelleen; seuraava numero on suurempi.

@@ -208,7 +208,7 @@ Backend 422 Errors Are Shown Under Fields On Create
 Backend 422 Errors Are Shown Under Fields On Edit
     [Documentation]    requirements.md 5.5, 5.8: muokkauksessa backendin 422-virheet näytetään kuten lisäyksessä.
     [Tags]    negative
-    ${p}=    Api Create Person    ${TAG}Muokattava    ${TAG}Muokattava    1978    ${CITY}
+    ${p}=    Api Create Person    ${TAG}Muokattava    ${TAG}Muokattava    ${EDITABLE_YEAR}    ${CITY}
     ${nro}=    Set Variable    ${p}[customer_number]
     Search In Ui    customer_number=${nro}
     ${body}=    Validation Error Body For First Name And City
@@ -221,7 +221,7 @@ Backend 422 Errors Are Shown Under Fields On Edit
     Field Error Should Not Exist    last-name
     Field Error Should Not Exist    birth-year
     Person Form Should Stay Open
-    Api Person Should Be    ${nro}    ${TAG}Muokattava    ${TAG}Muokattava    1978    ${CITY}
+    Api Person Should Be    ${nro}    ${TAG}Muokattava    ${TAG}Muokattava    ${EDITABLE_YEAR}    ${CITY}
 
 
 *** Keywords ***

@@ -81,6 +81,10 @@ Initialize Ui Suite
     Set Suite Variable    ${CREATED_PERSONS}    ${created}
     ${names}=    Create List
     Set Suite Variable    ${ENTERED_FIRST_NAMES}    ${names}
+    # Ikäsäännön syntymävuodet lasketaan kuluvasta vuodesta, jotta testit eivät vanhene (requirements.md 5.5.1).
+    Set Suite Variable    ${CURRENT_YEAR}    ${{datetime.date.today().year}}
+    # Muokattavien henkilöiden syntymävuosi (ikä 48, vuonna 2026 = 1978) tekstinä: pysyy alle 65 vuoden.
+    Set Suite Variable    ${EDITABLE_YEAR}    ${{str(int($CURRENT_YEAR) - 48)}}
     Create Session    ${API_SESSION}    ${API_URL}    disable_warnings=1
     Set Browser Timeout    ${BROWSER_TIMEOUT}
     New Browser    chromium    headless=${HEADLESS}
@@ -185,6 +189,19 @@ Api Should Find No Persons
         Register Created Number    ${person}[customer_number]
     END
     Should Be Empty    ${list}    msg=No person should have been saved with ${params}
+
+Birth Year For Age
+    [Documentation]    requirements.md 5.5.1: palauttaa syntymävuoden, jolla ``kuluva vuosi - syntymävuosi = ${age}``.
+    ...    Palautetaan tekstinä, koska UI:ssa näytetyt arvot verrataan tekstinä (testing-standards.md 5.3).
+    [Arguments]    ${age}
+    RETURN    ${{str(int($CURRENT_YEAR) - int($age))}}
+
+Api Create Person Aged
+    [Documentation]    Esivalmistelu: luo rajapinnan kautta henkilön, jonka ikä ikäsäännön laskutavalla on ${age}.
+    [Arguments]    ${age}    ${first_name}    ${last_name}    ${city}
+    ${year}=    Birth Year For Age    ${age}
+    ${person}=    Api Create Person    ${first_name}    ${last_name}    ${year}    ${city}
+    RETURN    ${person}
 
 Numbers Of
     [Documentation]    Palauttaa henkilölistan asiakasnumerot nousevassa numerojärjestyksessä.
@@ -306,6 +323,23 @@ Row Should Show Person
     Get Text    id=cell-last-name-${nro}    ==    ${last_name}
     Get Text    id=cell-birth-year-${nro}    ==    ${{str($birth_year)}}
     Get Text    id=cell-city-${nro}    ==    ${city}
+
+Row Should Be Editable
+    [Documentation]    requirements.md 5.4, 5.5.1; testing-standards.md 3.3: alle 65-vuotiaan rivillä data-editable="true",
+    ...    Muokkaa- ja Poista-painikkeet.
+    [Arguments]    ${nro}
+    Get Attribute    id=person-row-${nro}    data-editable    ==    true
+    Get Text    id=edit-button-${nro}    ==    Muokkaa
+    Get Text    id=delete-button-${nro}    ==    Poista
+
+Row Should Not Be Editable
+    [Documentation]    requirements.md 5.4, 5.5.1; testing-standards.md 3.3: 65 vuotta täyttäneen rivillä
+    ...    data-editable="false" eikä Muokkaa-painiketta (edit-button-{nro} ei renderöidä); Poista-painike on käytössä.
+    [Arguments]    ${nro}
+    Get Attribute    id=person-row-${nro}    data-editable    ==    false
+    Get Element Count    id=edit-button-${nro}    ==    0
+    Get Text    id=delete-button-${nro}    ==    Poista
+    Get Element States    id=delete-button-${nro}    contains    visible    enabled
 
 Results Count Should Be
     [Documentation]    requirements.md 5.4: tulosten määrä suodatuksen jälkeen: "1 tulos", muuten "N tulosta"
@@ -457,6 +491,11 @@ Global Error Should Not Be Shown
 Not Found Message
     [Arguments]    ${nro}
     RETURN    Customer ${nro} was not found. It may have been deleted by another user.
+
+Forbidden Message
+    [Documentation]    api-conventions.md 5: 403 FORBIDDEN -viesti (requirements.md 5.5.1, 5.8).
+    [Arguments]    ${nro}
+    RETURN    Customer ${nro} cannot be edited because the person is 65 years or older.
 
 Error Body
     [Documentation]    Muodostaa api-conventions.md 5:n mukaisen virherungon JSON-merkkijonona.

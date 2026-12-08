@@ -1,5 +1,6 @@
 import type { ColumnKey, Person, SortState } from '../types'
 import { COLUMNS, type Filters } from '../table'
+import { currentYear, isEditable } from '../ageRule'
 
 interface ResultsTableProps {
   /** Rows of the current page, already filtered and sorted. */
@@ -34,6 +35,7 @@ export function ResultsTable({
   onEdit,
   onDelete,
 }: ResultsTableProps) {
+  const year = currentYear()
   return (
     <section className="results">
       <p id="results-count" className="results-count">
@@ -76,17 +78,27 @@ export function ResultsTable({
           <tbody>
             {rows.map((person) => {
               const nro = person.customer_number
+              // Rows of persons aged 65 or older are dimmed and have no edit
+              // button (requirements.md 5.4 and 5.5.1).
+              const editable = isEditable(person, year)
               return (
-                <tr key={nro} id={`person-row-${nro}`}>
+                <tr
+                  key={nro}
+                  id={`person-row-${nro}`}
+                  data-editable={editable ? 'true' : 'false'}
+                  className={editable ? undefined : 'not-editable'}
+                >
                   {COLUMNS.map((column) => (
                     <td key={column.key} id={column.cellId(nro)}>
                       {person[column.key]}
                     </td>
                   ))}
                   <td className="actions">
-                    <button id={`edit-button-${nro}`} type="button" onClick={() => onEdit(person)}>
-                      Muokkaa
-                    </button>
+                    {editable && (
+                      <button id={`edit-button-${nro}`} type="button" onClick={() => onEdit(person)}>
+                        Muokkaa
+                      </button>
+                    )}
                     <button id={`delete-button-${nro}`} type="button" className="danger" onClick={() => onDelete(person)}>
                       Poista
                     </button>

@@ -191,8 +191,10 @@ export default function App() {
         if (fieldErrors) return fieldErrors
       }
       setError(toGlobalError(err))
-      if (err instanceof ApiError && err.status === 404) {
-        // The person was deleted meanwhile: close the dialog and refresh the list.
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+        // 404: the person was deleted meanwhile. 403: the person is aged 65 or
+        // older and cannot be edited (requirements.md 5.5.1). In both cases close
+        // the dialog and refresh the list (requirements.md 5.8).
         setFormPerson(undefined)
         await refreshResults()
       }

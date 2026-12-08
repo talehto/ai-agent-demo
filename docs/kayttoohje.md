@@ -25,7 +25,7 @@ Haun säännöt:
 
 ## Tulostaulukko
 
-Taulukossa on sarakkeet Asiakasnumero, Etunimi, Sukunimi, Syntymävuosi ja Paikkakunta sekä painikkeet **Muokkaa** ja **Poista**.
+Taulukossa on sarakkeet Asiakasnumero, Etunimi, Sukunimi, Syntymävuosi ja Paikkakunta sekä painikkeet **Muokkaa** ja **Poista**. Jos henkilö täyttää tai on täyttänyt 65 vuotta, hänen rivinsä on himmennetty eikä rivillä ole **Muokkaa**-painiketta (ks. kohta Muokkaus).
 
 - **Suodatus:** kirjoita sarakkeen otsikon alla olevaan kenttään. Taulukossa näkyvät vain rivit, joissa sarake sisältää kirjoittamasi tekstin (osittainen osuma, kirjainkoolla ei ole väliä). Suodatus koskee kaikkia hakutuloksia, ei vain näkyvää sivua. Usea suodatin toimii yhdessä.
 - **Lajittelu:** napsauta sarakkeen otsikkoa. Ensimmäinen napsautus lajittelee nousevaan järjestykseen (▲), seuraava laskevaan (▼). Tekstit lajitellaan suomalaisen aakkosjärjestyksen mukaan ja luvut suuruusjärjestykseen. Alussa lista on asiakasnumeron mukaan nousevasti.
@@ -59,6 +59,8 @@ Alussa ja lopussa olevat välilyönnit poistetaan ennen tarkistusta. Samoilla ti
 
 Jos kaksi käyttäjää muokkaa samaa henkilöä, viimeisin tallennus jää voimaan.
 
+**65 vuotta täyttäneiden tietoja ei voi muokata.** Henkilö on 65-vuotias, kun kuluva vuosi vähennettynä syntymävuodella on vähintään 65. Tällaisen henkilön rivi on taulukossa himmennetty, eikä rivillä ole Muokkaa-painiketta. Rivin **Poista**-painike toimii normaalisti. Jos henkilö ehtii täyttää 65 vuotta muokkausikkunan ollessa auki, tallennus epäonnistuu virheilmoitukseen (ks. alla), ikkuna sulkeutuu ja haku ajetaan uudelleen. Tiedot eivät muutu. Sääntö perustuu tallennettuun syntymävuoteen, joten jos nuoremman henkilön syntymävuoden muuttaa niin, että hän täyttää 65, hänen tietojaan ei voi tallennuksen jälkeen enää muokata.
+
 ## Poisto
 
 1. Paina rivin **Poista**-painiketta.
@@ -79,6 +81,7 @@ Virheilmoitukset ovat englanniksi. Lomakkeen kenttävirheet näkyvät kentän al
 | `Birth year must be an integer between 1900 and 2100.` | Syntymävuosi ei ole kokonaisluku tai on välin ulkopuolella. |
 | `Invalid search parameter.` | Hakukentän arvo on virheellinen, esim. syntymävuosi ei ole kokonaisluku. Korjaa hakuehto. |
 | `Customer <numero> was not found. It may have been deleted by another user.` | Toinen käyttäjä on poistanut henkilön. Lomake tai vahvistusikkuna sulkeutuu ja haku ajetaan uudelleen. |
+| `Customer <numero> cannot be edited because the person is 65 years or older.` | Henkilö on täyttänyt 65 vuotta, joten hänen tietojaan ei voi muokata. Lomake sulkeutuu ja haku ajetaan uudelleen. Tietoja ei muutettu. |
 | `No network connection. Check your connection and try again.` | Selaimesi on offline-tilassa. Tarkista verkkoyhteys ja yritä uudelleen. Lomake pysyy auki ja tiedot säilyvät. |
 | `The service is currently unavailable. Please try again later.` | Palvelin ei vastaa tai on alhaalla. Yritä myöhemmin uudelleen. Lomake pysyy auki ja tiedot säilyvät. |
 | `An unexpected error occurred. Please try again.` | Odottamaton virhe. Yritä uudelleen, ja jos virhe toistuu, ota yhteyttä ylläpitoon. |
