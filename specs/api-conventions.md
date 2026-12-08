@@ -51,6 +51,7 @@ UI:n ja backendin välisen REST-rajapinnan käytännöt ja endpointit. Kenttien 
 | `201 Created` | Henkilö lisättiin |
 | `204 No Content` | Henkilö poistettiin |
 | `400 Bad Request` | Hakuparametri on virheellinen tai pyynnön runko ei ole kelvollista JSONia |
+| `403 Forbidden` | Henkilön tietoja ei saa muokata, koska hän on täyttänyt 65 vuotta (luku 4.3) |
 | `404 Not Found` | Henkilöä ei löydy (esim. poistettu) tai asiakasnumero ei ole 8-numeroinen |
 | `422 Unprocessable Entity` | Kenttävalidointi epäonnistui |
 | `500 Internal Server Error` | Odottamaton virhe |
@@ -106,6 +107,12 @@ Vastaus `200 OK`:
 - Vastaus `200 OK` sisältää päivitetyn henkilön.
 - Jos henkilöä ei löydy, vastaus on `404`. Validointivirhe palauttaa `422`.
 - **Henkilön olemassaolo tarkistetaan ennen rungon validointia.** Jos henkilöä ei löydy, vastaus on `404`, vaikka runko olisi samalla virheellinen. Tämä koskee myös asiakasnumeroa, joka ei ole 8-numeroinen, ja runkoa, joka ei ole kelvollista JSON-objektia. Olemassa olevaan henkilöön kohdistuvassa pyynnössä runko, joka ei ole kelvollista JSON-objektia, palauttaa `400` (luku 5).
+- **65 vuotta täyttäneen tietoja ei voi muokata** (`requirements.md` 5.5.1). Jos tallennetun henkilön `kuluva vuosi − birth_year ≥ 65` (kuluva vuosi palvelimen kellosta), vastaus on `403` eikä tietoja muuteta.
+- **Tarkistusjärjestys:**
+  1. Henkilön olemassaolo (`404`).
+  2. Ikäsääntö (`403`). Ikäsääntö tarkistetaan ennen rungon jäsennystä ja validointia, joten 65 vuotta täyttäneen päivitys palauttaa `403` rungosta riippumatta.
+  3. Runko (`400`).
+  4. Kenttävalidointi (`422`).
 - Viimeisin tallennus voittaa (ei ristiriitojen tunnistusta).
 
 ### 4.4 Henkilön poisto
@@ -144,6 +151,7 @@ Kaikki virheet palautetaan samassa muodossa. Viestit ovat englanniksi.
 | Status | `code` | `message` |
 |---|---|---|
 | 400 | `BAD_REQUEST` | `Invalid search parameter.` tai `Invalid request body.` |
+| 403 | `FORBIDDEN` | `Customer <numero> cannot be edited because the person is 65 years or older.` |
 | 404 | `NOT_FOUND` | `Customer <numero> was not found. It may have been deleted by another user.` |
 | 422 | `VALIDATION_ERROR` | `Validation failed.` |
 | 500 | `INTERNAL_ERROR` | `An unexpected error occurred.` |

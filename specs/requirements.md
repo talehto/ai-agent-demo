@@ -127,6 +127,7 @@ Haku tehdään backendissä (endpoint: [api-conventions.md](api-conventions.md#4
 ### 5.4 Tulostaulukko
 
 - Sarakkeet: Asiakasnumero, Etunimi, Sukunimi, Syntymävuosi, Paikkakunta ja toiminnot (**Muokkaa**, **Poista**).
+- **65 vuotta täyttäneet** (ks. 5.5.1) näytetään himmennettyinä, eikä heidän rivillään ole Muokkaa-painiketta. Poista-painike on käytössä normaalisti. Himmennys ei vaikuta suodatukseen, lajitteluun eikä sivutukseen.
 - **Suodatus:** jokaisen sarakkeen otsikon alla on suodatinkenttä. Suodatus tehdään selaimessa kaikkiin hakutuloksiin, ei vain näkyvään sivuun. Se on kirjainkoosta riippumaton osittainen osuma ("sisältää"), ja useat suodattimet yhdistetään JA-ehdolla.
 - **Lajittelu:** sarakkeen otsikkoa klikkaamalla lajitellaan nousevaan järjestykseen, uusi klikkaus vaihtaa laskevaan. Aktiivinen sarake ja suunta näytetään (esim. ▲/▼). Tekstit lajitellaan suomalaisen aakkosjärjestyksen mukaan (`localeCompare(..., "fi")`), ja syntymävuosi ja asiakasnumero numeerisesti. Oletusjärjestys on asiakasnumero nousevasti.
   - Oletusjärjestys ei ole käyttäjän valitsema lajittelu. **Ensimmäinen klikkaus asiakasnumerosarakkeeseen lajittelee nousevaan järjestykseen**, joten järjestys pysyy nousevana. Vasta seuraava klikkaus vaihtaa laskevaan.
@@ -140,6 +141,14 @@ Haku tehdään backendissä (endpoint: [api-conventions.md](api-conventions.md#4
 - Tallennuksen jälkeen dialogi suljetaan ja voimassa oleva haku ajetaan uudelleen.
 - Peruuta sulkee dialogin tallentamatta.
 - Samanaikaisten muutosten ristiriitoja ei tunnisteta: viimeisin tallennus voittaa.
+
+#### 5.5.1 65 vuotta täyttäneiden tietoja ei voi muokata
+
+- Henkilö on **65 vuotta täyttänyt**, kun `kuluva vuosi − syntymävuosi ≥ 65`. Kuluva vuosi otetaan järjestelmän kellosta: backendissä palvelimen ja UI:ssa selaimen. Esimerkiksi vuonna 2026 sääntö koskee henkilöitä, joiden syntymävuosi on 1961 tai aiempi.
+- Sääntö perustuu **tallennettuun** syntymävuoteen. Nuoremman henkilön syntymävuoden voi siis muuttaa niin, että hän täyttää ehdon, mutta 65 vuotta täyttäneen tietoja ei voi muuttaa lainkaan.
+- **UI:** rivi himmennetään, eikä rivillä ole Muokkaa-painiketta. Muokkausdialogia ei voi avata tällaiselle henkilölle.
+- **Rajapinta:** muokkaus estetään myös backendissä (`api-conventions.md` 4.3). Jos UI saa päivityksestä vastauksen `403`, se näyttää backendin viestin globaalina virheenä (luku 5.8).
+- Poisto, haku ja lisäys toimivat 65 vuotta täyttäneillä kuten muillakin.
 
 ### 5.6 Poisto
 
@@ -162,6 +171,7 @@ Kaikki virheilmoitukset ovat englanniksi.
 |---|---|---|
 | Kenttävalidointi (UI tai backendin `422`) | – | Kenttäkohtaisesti kentän alla (luvun 3.1 viestit) |
 | Henkilö poistettu (`404` muokkauksessa tai poistossa) | HTTP 404 | Globaali virhe: backendin `message`. Dialogi suljetaan ja haku ajetaan uudelleen. |
+| Muokkaus estetty (`403`, henkilö täyttänyt 65, ks. 5.5.1) | HTTP 403 | Globaali virhe: backendin `message`. Dialogi suljetaan ja haku ajetaan uudelleen. |
 | Virheellinen haku (`400`) | HTTP 400 | Globaali virhe: pelkkä backendin `message` (esim. `Invalid search parameter.`) ilman kenttätietoja |
 | Verkkoyhteys katki | `fetch` epäonnistuu ja `navigator.onLine === false` | `No network connection. Check your connection and try again.` |
 | Backend ei vastaa tai on alhaalla | `fetch` epäonnistuu verkon ollessa päällä, tai HTTP 502/503/504 | `The service is currently unavailable. Please try again later.` |

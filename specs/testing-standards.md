@@ -1,6 +1,6 @@
 # Asiakasrekisteri – testauskäytännöt
 
-Versio: 1.4 (päivitetty 2026-10-07: testien ajoskripti luvussa 6)
+Versio: 1.5 (päivitetty 2026-12-08: 65 vuotta täyttäneiden rivien muokattavuus luvussa 3.3)
 
 ---
 
@@ -58,7 +58,8 @@ Versio: 1.4 (päivitetty 2026-10-07: testien ajoskripti luvussa 6)
 | Sarakkeen lajitteluotsikko | `sort-customer-number`, `sort-first-name`, `sort-last-name`, `sort-birth-year`, `sort-city` |
 | Rivi | `person-row-{nro}` |
 | Solut | `cell-customer-number-{nro}`, `cell-first-name-{nro}`, `cell-last-name-{nro}`, `cell-birth-year-{nro}`, `cell-city-{nro}` |
-| Muokkaa-painike | `edit-button-{nro}` |
+| Muokkaa-painike | `edit-button-{nro}`. Ei renderöidä 65 vuotta täyttäneen rivillä (`requirements.md` 5.5.1). |
+| Rivin muokattavuus | Rivielementillä `person-row-{nro}` on attribuutti `data-editable="true"` tai `data-editable="false"`. Arvo `"false"` tarkoittaa himmennettyä riviä, jolla ei ole Muokkaa-painiketta. |
 | Poista-painike | `delete-button-{nro}` |
 | Edellinen sivu | `page-prev-button` |
 | Seuraava sivu | `page-next-button` |
